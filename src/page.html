@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tohumkafa</title>
+<!--
+Microsoft Rocketbox Avatar Library (karakter modelleri, horoz, hareketler) - MIT License
+Copyright (c) 2020 Microsoft
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-->
+<style>
+/*FONT*/
+:root{--ink:#1d120a;--cream:#f0e2c4;--ember:#ff9a2e;--glow:#ffd27a;--rust:#c8501c;--red:#d83a24;--moss:#a9c05a;--dark:#140c08;--gold:#ffc24a;--cut:#140c08}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0a0806;color:var(--cream);font:600 19px/1.25 Grenze,Georgia,serif;user-select:none}
+[hidden]{display:none!important}
+canvas{display:block}body>canvas{position:fixed;inset:0}
+b,strong{font-weight:900}
+.oy,h1,h2,#banner,#oname,.btn,.sign,#acount,.card>b,.it b{font-family:Oyma,Grenze,serif;font-weight:400}
+.ico{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none;overflow:visible}
+.o{text-shadow:0 1px 2px #000e,0 0 8px #000c}
+/* Dilimiz: karanlık malzeme oyulur, içinden ateş ışığı vurur */
+.lit,.sign.main,.sign:hover,.btn.main,.btn:hover,.sel button.on{--l:1}
+.sign,.btn{position:relative;border:0;background:#1b120c;color:#fff3da;cursor:pointer;pointer-events:auto;text-align:left;transition:background .12s,color .12s,transform .12s;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.sign.main,.btn.main{background:var(--ember);color:#1a0d04}.sign:not(.main):hover,.sign:not(.main):focus-visible,.btn:not(.main):hover,.btn.hv,.btn:not(.main):focus-visible{background:#fff3da;color:#1a0d04}.sign.main:hover,.sign.main:focus-visible,.btn.main:hover,.btn.main:focus-visible{background:#ffc24a}
+.sign:active,.btn:active{transform:translateY(3px)!important}
+:focus-visible{outline:0}
+#signs{display:flex;flex-direction:column;gap:8px;padding:12px 0 8px;width:380px}
+
+.sign{width:340px;height:56px;font-size:23px;padding:0 24px 2px;display:flex;align-items:center;justify-content:space-between}
+#signs .two{display:flex;gap:8px;width:340px}#signs .two .sign{flex:1;width:auto;padding:0 16px 2px;font-size:18px;white-space:nowrap}.sign.main{height:78px;font-size:40px}
+.sign:hover{transform:translateX(6px)}
+.sign small{font:900 20px Grenze}
+.btn{font-size:25px;min-width:220px;height:62px;padding:0 34px 2px;text-align:center}.btn.alt{background:#4a3322;font-size:19px;height:52px;min-width:170px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.sel{display:flex;gap:6px;flex-wrap:wrap}
+.sel button{font:900 18px Grenze;height:42px;min-width:92px;border:0;padding:0 16px 1px;background:#1b120c;color:#fff3da;cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.sel button.on{background:var(--ember);color:#1a0d04}.sel button:hover:not(:disabled):not(.on),.sel button:focus-visible:not(.on){background:#fff3da;color:#1a0d04}.sel button:disabled{cursor:not-allowed;background:#1b120cd9;color:#c4b69b}
+#dtext,#ktext{font-size:17px;line-height:1.2;color:#f0e2c4;margin:-4px 0 0 82px;padding:0;max-width:470px;text-shadow:0 1px 3px #000}#ksel button:disabled{opacity:.75}#ksel .ico{margin-right:2px}#wsel{flex-wrap:wrap;width:580px}#wsel button{height:72px;width:139px;min-width:0;white-space:nowrap;padding-left:4px;padding-right:4px;padding:12px 10px 11px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;line-height:1}#wsel img{height:34px;max-width:116px;object-fit:contain;filter:brightness(0) invert(.95)}#wsel button.on img,#wsel button:hover:not(:disabled) img,#wsel button:focus-visible img{filter:brightness(0)}#wsel button:disabled img{opacity:.6}#wsel .ico{margin-right:5px}
+kbd{font:900 .95em/1.25 Grenze;color:var(--ink);background:#f0e2c4;padding:1px 10px 3px;display:inline-block;text-shadow:none;clip-path:polygon(5px 0,calc(100% - 6px) 1px,100% 6px,calc(100% - 2px) calc(100% - 6px),calc(100% - 7px) 100%,6px calc(100% - 1px),0 calc(100% - 7px),1px 5px)}
+#load{position:fixed;inset:0;z-index:20;background:#0a0806;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:23px}#load div{width:280px;height:9px;background:#2a1a10;clip-path:polygon(0 30%,8% 0,60% 15%,100% 0,98% 80%,70% 100%,20% 85%,2% 100%)}#loadf{display:block;height:100%;width:0;background:var(--ember)}
+/* Oyun içi */
+#hud{position:fixed;inset:0;pointer-events:none}#hud>*{position:absolute}
+#hearts{left:24px;top:18px;display:flex;gap:3px;font-size:35px;max-width:60vw}
+.ico.lit{color:#e8741c;--cut:#ffe88a;filter:drop-shadow(0 0 5px #ff8a1ecc) drop-shadow(0 1px 1px #000)}.ico.off{color:#3b2a1e;--cut:#0c0705;filter:drop-shadow(0 0 1px #c9a87a99)}.ico.arm{color:#c9ccd0;--cut:#5c6670;filter:drop-shadow(0 1px 2px #000)}
+#hearts.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-9px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+#dash{left:27px;top:64px;display:flex;gap:5px}#dash i{width:38px;height:8px;background:#0c0705c0;clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%,8% 50%)}#dash i.on{background:var(--cream)}
+#obj{left:50%;top:14px;transform:translateX(-50%);width:min(560px,50vw);text-align:center}
+#road{display:flex;gap:4px;justify-content:center;align-items:center;font-size:17px;height:24px}#road i{color:#8d7a5e;--cut:#1a120b;display:flex}#road .ok{color:var(--moss)}#road .now{color:var(--ember);font-size:22px;--cut:#ffe88a}#road b{margin-left:9px;font-size:17px;color:#dccba6}
+#oname{font-size:27px;line-height:1.2;color:var(--cream)}#obj.ready #oname{color:var(--glow);font-size:34px;animation:br .6s infinite alternate}@keyframes br{to{text-shadow:0 0 8px #ff9a2e,0 0 26px #ff6a00}}
+#ohint{font-size:21px;color:#ecdcb8}#obj.now #ohint{color:var(--gold);font-weight:900;font-size:24px}
+#mbar{display:none;height:17px;margin:5px 24px;background:#0c0705d0;clip-path:polygon(0 25%,3% 0,40% 14%,97% 0,100% 40%,98% 100%,60% 88%,2% 100%)}#obj.boss #mbar{display:block}#mfill{height:100%;background:linear-gradient(#ff7a3a,#c02a16);transition:width .25s}
+#plots{display:flex;gap:18px;justify-content:center;margin-top:3px;font-size:27px}#plots div{color:#9c8765;--cut:#1a120b}#plots .now{color:var(--gold)}#plots .ok{color:var(--moss)}#plots p{display:flex;gap:3px;margin-top:2px}#plots p i{width:12px;height:14px;background:#0c0705c0;clip-path:polygon(50% 0,100% 45%,78% 100%,22% 100%,0 45%)}#plots div{filter:drop-shadow(0 1px 2px #000)}
+#way{left:0;top:0;color:var(--gold);font-size:34px;text-align:center;line-height:1;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 6px #000a);transition:opacity .2s}#way b{display:block;font-size:18px;margin-top:3px}#way.rt::after,#way.lf::after{content:"";position:absolute;top:9px;width:13px;height:20px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%,35% 50%)}#way.rt::after{right:-15px}#way.lf::after{left:-15px;transform:scaleX(-1)}
+#mapw{right:20px;top:16px;width:176px;height:176px;background:#1b120c;clip-path:polygon(97.9% 50.0%,96.9% 67.0%,86.9% 81.1%,74.3% 92.7%,58.5% 97.9%,41.5% 98.9%,25.5% 92.6%,12.9% 80.7%,5.0% 66.7%,1.0% 50.0%,3.1% 32.9%,12.5% 18.3%,25.4% 8.4%,41.5% 2.0%,58.6% 0.8%,74.6% 7.0%,87.4% 19.3%,95.6% 33.0%);padding:8px}#map{width:160px;height:160px;clip-path:polygon(98.6% 50.0%,95.9% 66.6%,87.4% 81.3%,74.7% 91.9%,58.4% 99.0%,41.5% 98.1%,25.4% 92.6%,12.3% 81.2%,3.8% 66.6%,0.6% 50.0%,4.4% 33.2%,12.4% 18.8%,25.6% 7.4%,41.4% 1.3%,58.5% 1.0%,74.3% 7.1%,87.2% 18.2%,95.5% 33.3%)}
+#clock{right:20px;top:196px;width:176px;text-align:center;font-size:19px;color:#dccba6}#clock b{font-size:23px;color:var(--cream)}#clock.hot b{color:#ff6a4a}
+#chal{left:50%;top:178px;transform:translateX(-50%);color:var(--ink);background:#f0e2c4;padding:6px 24px 8px;font-size:21px;white-space:nowrap;clip-path:polygon(0 6%,99% 0,100% 92%,1% 100%)}#chal em{font-style:normal;font-weight:900}#chal i{font-style:normal;color:#8a3410}
+#toast{left:20px;bottom:66px;color:var(--ink);background:#f0e2c4;padding:9px 26px 12px 20px;opacity:0;max-width:360px;clip-path:polygon(1% 0,98% 4%,100% 94%,60% 100%,0 96%)}#toast b{display:block;font-size:23px;line-height:1.1;color:#8f3209}#toast span{font-size:18px;line-height:1.15;display:block}
+#toast.show{animation:ts 4.2s}@keyframes ts{0%{opacity:0;transform:translateX(-40px)}6%,88%{opacity:1;transform:none}100%{opacity:0}}
+#flash{inset:0;background:#ffe9c0;opacity:0}#flash.go{animation:fl .7s}@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+#gun{right:24px;bottom:20px;text-align:right}#acount{font-size:54px;line-height:.9}#wname{font-size:17px;color:#dccba6}#graft{font-size:15px;color:#ffc24a}
+#ammo{display:flex;gap:3px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap;max-width:240px}#ammo i{width:9px;height:16px;background:#0c0705b0;clip-path:polygon(50% 0,100% 45%,78% 100%,22% 100%,0 45%)}#ammo i.on{background:var(--gold)}
+#xp{left:0;right:0;bottom:0;height:8px;background:#0c0705c0}#xpf{height:100%;width:0;background:linear-gradient(90deg,var(--rust),var(--gold));transition:width .15s}#lvl{left:24px;bottom:16px;font-size:22px}
+#cross,#hit,#threat{left:50%;top:50%}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 0 1.5px #15100bcc}#cross.lock i{background:var(--gold)}#cross i:nth-child(1){width:4px;height:4px;left:-2px;top:-2px;transform:rotate(45deg)}#cross i:nth-child(2){width:9px;height:3px;left:8px;top:-1.5px}#cross i:nth-child(3){width:9px;height:3px;left:-17px;top:-1.5px}#cross i:nth-child(4){width:3px;height:9px;left:-1.5px;top:8px}#cross i:nth-child(5){width:3px;height:9px;left:-1.5px;top:-17px}
+#cross.ads i:not(:first-child){opacity:0}#cross i{transition:opacity .1s}#scope{inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,#0000 0 38.5vh,#0b0806 39.4vh)}#scope:before,#scope:after{content:"";position:absolute;background:#0b0806}#scope:before{left:50%;top:calc(50% - 39vh);width:2px;height:78vh;margin-left:-1px;-webkit-mask:linear-gradient(#000 0 47%,#0000 47% 53%,#000 53%);mask:linear-gradient(#000 0 47%,#0000 47% 53%,#000 53%)}#scope:after{top:50%;left:calc(50% - 39vh);height:2px;width:78vh;margin-top:-1px;-webkit-mask:linear-gradient(90deg,#000 0 47%,#0000 47% 53%,#000 53%);mask:linear-gradient(90deg,#000 0 47%,#0000 47% 53%,#000 53%)}#cross.kick{animation:ck .2s}@keyframes ck{0%{transform:scale(1.9)}}
+#hit{opacity:0;--c:#fff;--s:1}#hit::before,#hit::after{content:"";position:absolute;width:calc(38px*var(--s));height:4px;left:calc(-19px*var(--s));top:-2px;background:linear-gradient(90deg,var(--c) 33%,#0000 33% 67%,var(--c) 67%);transform:rotate(45deg)}#hit::after{transform:rotate(-45deg)}
+#hit.kill{--c:#ff9a5c;--s:1.2}#hit.head{--c:var(--gold);--s:1.7}#hit.ting{--c:#c8d0d8}#hit.go{animation:hm .22s ease-out}@keyframes hm{0%{opacity:1;transform:scale(1.7)}45%{opacity:1;transform:scale(1)}100%{opacity:0}}
+#threat{width:0;height:0;opacity:0}#threat::before{content:"";position:absolute;left:-60px;top:-165px;width:120px;height:26px;background:var(--red);clip-path:polygon(0 100%,18% 40%,50% 0,82% 40%,100% 100%,78% 66%,50% 38%,22% 66%)}
+#combo{left:calc(50% + 54px);top:calc(50% + 18px);font:400 30px Oyma;color:var(--gold)}#combo.pop{animation:pp .25s}@keyframes pp{0%{transform:scale(1.8) rotate(-8deg)}}
+#banner{left:0;right:0;top:27%;text-align:center;font-size:38px;opacity:0;color:var(--glow)}#banner.big{font-size:clamp(34px,5vw,68px);text-shadow:0 0 4px #ffb23e,0 0 24px #ff6a00,0 3px 6px #000}#banner.show{animation:bn 1.9s}
+@keyframes bn{0%{opacity:0;transform:scale(1.7)}10%{opacity:1;transform:scale(.95)}16%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-18px)}}
+.wp{left:0;top:0;font-size:23px;font-weight:900;opacity:0;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000a}.wp.gold{color:var(--gold);font-size:28px}
+/* Ekranlar */
+#fsb{position:fixed;right:20px;bottom:20px;z-index:15;width:54px;height:54px;padding:12px;border:0;background:#1b120c;color:#f0e2c4;cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}#fsb svg{display:block;width:100%;height:100%;fill:currentColor}#fsb:hover,#fsb:focus-visible{background:var(--ember);color:#1a0d04}#fsb .out,#fsb.on .in{display:none}#fsb.on .out{display:inline}#fsb[hidden]{display:none}#title #opts .qrow{margin-right:62px}#title #opts details,#title #opts>p#best{margin-right:62px}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:5;text-align:center}
+#pick,#paused,#end{background:radial-gradient(#0c0906a0,#0c0906e8)}
+.scr h2{font-size:clamp(30px,4vw,52px);line-height:1.1;color:#fff3da;text-shadow:0 2px 8px #000a}
+#title{align-items:flex-start;justify-content:flex-start;text-align:left;padding:6vh 6vw 0;gap:14px;background:linear-gradient(90deg,#0c0906b8,#0c090640 45%,#0000 62%)}
+#title h1{font-size:clamp(56px,8.4vw,124px);line-height:.92;color:#ffb648;filter:drop-shadow(0 0 16px #ff6a00a0) drop-shadow(0 5px 5px #000c)}#title h1 span{background:linear-gradient(#ffe89a,#ff9a2e 55%,#d8501a);-webkit-background-clip:text;background-clip:text;color:transparent}#title h1 .ico{font-size:.86em;width:.92em;height:.92em;vertical-align:-.13em;margin:0 .02em;filter:none}
+.optn{display:flex;align-items:center;gap:12px;font-size:19px;text-shadow:0 1px 3px #000}.optn>span{width:70px;color:#dccba6}
+#opts{position:absolute;right:26px;bottom:22px;display:flex;flex-direction:column;gap:9px;align-items:flex-end}#gpuw{position:fixed;right:26px;top:24px;max-width:330px;text-align:left;font-size:17px;line-height:1.2;color:var(--ink);background:#f0e2c4;padding:12px 18px 14px;clip-path:polygon(1% 0,99% 3%,100% 97%,0 100%)}#gpuw b{display:block;color:#8f3209}#best{font-size:19px;text-shadow:0 1px 3px #000}
+#cred{max-width:420px;font-size:15px;color:#cdbb98;text-shadow:0 1px 3px #000;text-align:right}#cred summary{cursor:pointer;list-style:none}#cred summary::-webkit-details-marker{display:none}
+#pick{gap:32px}#cur{position:fixed;left:0;top:0;width:30px;height:38px;z-index:30;pointer-events:none;fill:var(--ember);stroke:#1a0d04;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #000c)}
+#cards{display:flex;gap:26px;padding:0 20px}
+.card,.it{font:inherit;position:relative;border:0;background:none;color:var(--ink);--cut:#f0e2c4;display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 9px 9px #000b)}
+.card::before,.it::before{content:"";position:absolute;inset:0;z-index:-1;background:#f0e2c4;clip-path:polygon(0.00% 7px,2.63% 0px,5.26% 7px,7.89% 0px,10.53% 7px,13.16% 0px,15.79% 7px,18.42% 0px,21.05% 7px,23.68% 0px,26.32% 7px,28.95% 0px,31.58% 7px,34.21% 0px,36.84% 7px,39.47% 0px,42.11% 7px,44.74% 0px,47.37% 7px,50.00% 0px,52.63% 7px,55.26% 0px,57.89% 7px,60.53% 0px,63.16% 7px,65.79% 0px,68.42% 7px,71.05% 0px,73.68% 7px,76.32% 0px,78.95% 7px,81.58% 0px,84.21% 7px,86.84% 0px,89.47% 7px,92.11% 0px,94.74% 7px,97.37% 0px,100.00% 7px,100.00% calc(100% - 7px),97.37% calc(100% - 0px),94.74% calc(100% - 7px),92.11% calc(100% - 0px),89.47% calc(100% - 7px),86.84% calc(100% - 0px),84.21% calc(100% - 7px),81.58% calc(100% - 0px),78.95% calc(100% - 7px),76.32% calc(100% - 0px),73.68% calc(100% - 7px),71.05% calc(100% - 0px),68.42% calc(100% - 7px),65.79% calc(100% - 0px),63.16% calc(100% - 7px),60.53% calc(100% - 0px),57.89% calc(100% - 7px),55.26% calc(100% - 0px),52.63% calc(100% - 7px),50.00% calc(100% - 0px),47.37% calc(100% - 7px),44.74% calc(100% - 0px),42.11% calc(100% - 7px),39.47% calc(100% - 0px),36.84% calc(100% - 7px),34.21% calc(100% - 0px),31.58% calc(100% - 7px),28.95% calc(100% - 0px),26.32% calc(100% - 7px),23.68% calc(100% - 0px),21.05% calc(100% - 7px),18.42% calc(100% - 0px),15.79% calc(100% - 7px),13.16% calc(100% - 0px),10.53% calc(100% - 7px),7.89% calc(100% - 0px),5.26% calc(100% - 7px),2.63% calc(100% - 0px),0.00% calc(100% - 7px))}
+.card{width:min(262px,29vw);min-height:372px;padding:40px 18px 20px;gap:9px;transition:transform .13s;animation:cd .34s calc(var(--i)*70ms) backwards}@keyframes cd{0%{transform:translateY(90px);opacity:0}}
+.card>.ic{width:100%;height:122px;display:grid;place-items:center;font-size:84px;color:#b98a48;--cut:#1d120a;background:#1d120a;clip-path:polygon(0 3%,40% 0,99% 2%,100% 97%,55% 100%,1% 98%)}.gunp{width:92%;max-height:100px;object-fit:contain;filter:brightness(1.5)}
+.card>b{font-size:21px;line-height:1.1;color:#3a1c0a}.card .you{font-size:19px;line-height:1.2;flex:1}.card small{font-size:16px;line-height:1.2;color:#7a3a14}.card kbd{position:absolute;left:11px;top:33px;z-index:1;background:var(--ember);font-size:19px}
+.card.sel{transform:translateY(-12px) rotate(-.6deg) scale(1.04)}.card.sel>.ic{color:#ffb648;--cut:#1d120a;background:radial-gradient(#7a2c06,#1d120a 72%)}.card.sel>.ic svg{filter:drop-shadow(0 0 10px #ff7a14)}
+.pips{display:flex;gap:5px}.pips i{width:13px;height:17px;background:#a08355;clip-path:polygon(50% 0,100% 45%,78% 100%,22% 100%,0 45%)}.pips i.on{background:#7a3a14}.pips i.new{background:#e0601a}
+.card.evo>.ic,.card.rare>.ic{background:radial-gradient(#8a3408,#1d120a 74%);color:#ffc24a}
+#own{display:flex;gap:8px;min-height:50px}#own i{font-style:normal;width:50px;height:50px;background:#1b120c;display:grid;place-items:center;font-size:27px;color:var(--gold);position:relative;clip-path:polygon(4% 0,97% 3%,100% 95%,3% 100%)}#own i small{position:absolute;right:5px;bottom:0;font-size:15px;font-weight:900;color:var(--cream)}#own .ev{color:#ff7a3a}
+/* Kağıt levhalar */
+.sheet{color:var(--ink);--cut:#f0e2c4;background:#f0e2c4;padding:26px 44px 30px;clip-path:polygon(0 1%,30% 0,70% 1%,99.5% 0,100% 40%,99% 99%,50% 100%,.5% 99%);display:flex;flex-direction:column;gap:12px;align-items:center}
+.sheet h2{color:#8f3209;text-shadow:none;font-size:clamp(28px,3.4vw,44px)}#close{font-weight:900;font-size:23px}#tip{max-width:46ch;font-size:20px;line-height:1.25}
+#estats{display:flex;gap:44px}dt{font-size:17px;color:#6a4526}dd{font:400 29px/1.1 Oyma}
+#gain{width:min(520px,80vw);display:flex;flex-direction:column;gap:6px}#gain .cur{font:400 25px Oyma}#gain small{font:600 17px Grenze}#gain .q{color:#4d6414;font-size:18px;font-weight:900;line-height:1.15}
+.goal{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;font-size:18px}.goal em{font-style:normal;font-weight:900}.goal div{grid-column:1/3;height:11px;background:#8a6a42;clip-path:polygon(0 20%,3% 0,98% 10%,100% 85%,60% 100%,1% 90%)}.goal i{display:block;height:100%;background:var(--rust)}
+#how{z-index:9;background:#0c0906e0}#how ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:26px;max-width:1040px;counter-reset:n}#how li{counter-increment:n;font-size:19px;line-height:1.22}#how li .ico{font-size:66px;color:#8f3209;display:block;margin:0 auto 8px}#how li b{display:block;font:400 19px/1.15 Oyma;margin-bottom:5px}#how li b::before{content:counter(n) ". "}
+#keys{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;max-width:920px;font-size:18px;border-top:2px dashed #8a6a42;padding-top:14px}#keys kbd{background:#1d120a;color:var(--glow);margin-right:7px}
+#sera{background:#120b07f2;z-index:8;gap:16px;padding:18px;overflow:auto}#shop{display:grid;grid-template-columns:repeat(5,minmax(130px,182px));gap:14px}
+.it{padding:30px 12px 16px;gap:4px;cursor:default}.it.can{cursor:pointer}.it:not(.can):not(.own){filter:brightness(.62)}.it.can:hover{transform:translateY(-4px)}.it>span{height:62px;display:grid;place-items:center;font-size:52px;color:#8f3209}.it b{font-size:17px}.it small{font-size:16px;line-height:1.15;flex:1}.it em{font-style:normal;font-weight:900;font-size:19px;color:#8f3209}.it.own em{color:#4d6414}
+#qbox{max-height:62vh;padding:22px 26px 24px 34px}#quests{list-style:none;padding:0 14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;font-size:18px;text-align:left;overflow-y:auto;scrollbar-color:#8a6a42 #0000;scrollbar-width:thin;width:min(960px,86vw)}#quests li{display:grid;grid-template-columns:40px 1fr;column-gap:12px;line-height:1.15;align-content:start}#quests li>.ico{grid-row:1/4;font-size:34px;color:#8f3209;margin-top:3px}#quests span{color:#4a3220;font-size:17px}#quests em{font-style:normal;font-weight:900;font-size:17px;color:#8f3209}#quests em .ico{color:#4d6414}#quests .ok{color:#6d573b}#quests .ok span{color:#6d573b}#quests .ok em{color:#4d6414}
+#tabs{justify-content:center}#shelf,#tals{display:grid;gap:14px;grid-template-columns:repeat(5,minmax(130px,176px))}#tals{grid-template-columns:repeat(3,minmax(180px,250px))}#shop{grid-template-columns:repeat(4,minmax(140px,190px))}
+.hd{background:#241810;padding:6px 10px 12px;font-size:16px;line-height:1.15;color:#dccba6;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}.hd img{width:112px;height:112px;display:block;margin:0 auto}.hd b{display:block;font:400 17px/1.2 Oyma;color:#ffd27a}.hd small{font-size:16px}.hd em{position:absolute;right:12px;top:8px;font-style:normal;font-weight:900;color:var(--cream)}.hd.no img{filter:brightness(0) opacity(.75) drop-shadow(0 0 1px #c9a87a)}.hd.no b{color:#a8977a}
+.it .bad{color:#a02c10;flex:0}.it.on::before{background:#ffc24a}.it.on em{color:#5a2406}
+.cw{display:flex;flex-direction:column;align-items:center;gap:12px}.cw .card{flex:1}.ban{font:900 17px Grenze;border:0;background:#1b120c;color:#e8d8b4;padding:7px 18px 9px;cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}.ban:hover,.ban.hv,.ban:focus-visible{background:var(--red);color:#fff}#banN{font-size:18px;color:#dccba6}#banN:empty{display:none}
+#why{font:400 21px/1.2 Oyma;color:#1d120a}#ammo .held{width:15px!important;height:20px!important;margin-top:-4px;filter:drop-shadow(0 0 4px currentColor)}
+#day{z-index:8;background:#0c0906e0}#dayT{font-weight:900;font-size:20px;margin-top:-8px}#dayB{display:flex;flex-direction:column;gap:18px;align-items:center;width:min(760px,84vw)}#dayB .dw{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}#dayB .dw span{font-size:18px;line-height:1.15}#dayB .dw .ico{display:block;font-size:46px;margin:0 auto 5px;color:#8f3209}#dayB b{display:block}#dayB small{font-size:16px;color:#5c4128}#dayB .dr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;border-top:2px dashed #8a6a42;border-bottom:2px dashed #8a6a42;padding:14px 0}#dayB .dr>div>.ico,#dayB .dg{display:grid;place-items:center;font-size:40px;height:50px;margin:0 auto 4px;color:#8f3209}#dayB .dg img{height:44px;filter:brightness(.25)}#dayB .dp[hidden]{display:none}#dayB .dp{display:flex;gap:16px;align-items:flex-end;height:92px;font-size:16px}#dayB .dp span{display:flex;flex-direction:column;align-items:center;width:46px;line-height:1.2}#dayB .dp em{font-style:normal;font-weight:900}#dayB .dp i{width:30px;background:#c8501c}#dayB p b{display:inline}
+label{display:flex;gap:14px;align-items:center;justify-content:space-between;width:360px;font-size:21px}
+input[type=range]{appearance:none;width:190px;height:26px;background:none}input::-webkit-slider-runnable-track{height:9px;background:#5a3c22}input::-webkit-slider-thumb{appearance:none;width:20px;height:26px;margin-top:-9px;background:var(--ember);clip-path:polygon(50% 0,100% 45%,78% 100%,22% 100%,0 45%)}input:focus-visible::-webkit-slider-thumb{background:var(--glow)}
+input::-moz-range-track{height:9px;background:#5a3c22}input::-moz-range-thumb{width:18px;height:24px;border:0;border-radius:0;background:var(--ember)}
+@media (max-height:760px){#qbox{max-height:54vh}.hd img{width:88px;height:88px}#title{padding-top:3vh;gap:8px}#title h1{font-size:12.5vh}#signs{zoom:.86}.optn,#dtext,#ktext{zoom:.86}.scr:not(#title){gap:12px}.card{min-height:320px;padding-top:34px}}
+@media (max-width:1100px){#opts .qrow{zoom:.85}#how ol{gap:16px}#how li{font-size:17px}}
+@media (prefers-reduced-motion:reduce){#banner.show,.card,#cross.kick{animation-duration:.01s}#banner.show{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<div id="load">Tarla hazırlanıyor<div><i id="loadf"></i></div></div>
+<button id="fsb" aria-label="Tam ekran" title="Tam ekran (F)"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="in" d="M2 2h11l-3.500 3.500 5 5-4 4-5-5L2 13ZM30 30H19l3.500-3.500-5-5 4-4 5 5L30 19Z"/><path class="out" d="M15 15H4l3.500-3.500L1.500 5.500l4-4 6 6L15 4ZM17 17h11l-3.500 3.500 6 6-4 4-6-6L17 28Z"/></svg></button>
+<div id="hud" hidden><div id="scope"></div>
+  <div id="hearts" role="img"></div><div id="dash"></div>
+  <div id="obj"><div id="road" class="o"></div><div id="oname" class="o"></div><div id="mbar"><div id="mfill"></div></div><div id="ohint" class="o"></div><div id="plots"></div></div>
+  <div id="mapw"><canvas id="map"></canvas></div><div id="clock" class="o"></div>
+  <div id="chal" hidden></div><div id="toast"></div><div id="flash"></div><div id="way"></div>
+  <div id="threat"></div><div id="cross"><i></i><i></i><i></i><i></i><i></i></div><div id="hit"></div>
+  <div id="combo" class="o"></div><div id="banner" class="o"></div><div id="lvl" class="o"></div>
+  <div id="gun" class="o"><div id="acount"></div><div id="wname"></div><div id="graft"></div><div id="ammo"></div></div>
+  <div id="xp"><div id="xpf"></div></div>
+</div>
+<div id="title" class="scr">
+  <h1 aria-label="Tohumkafa"><span>T</span><i data-i="kabak" class="lit"></i><span>HUM</span><br><span>KAFA</span></h1>
+  <div id="signs"><button id="play" class="sign main">Oyna</button><button id="dayBtn" class="sign">Günün Gezegeni <small id="daycur"></small></button><div class="two"><button id="seraB" class="sign c">Sera <small id="seracur"></small></button><button id="howB" class="sign">Nasıl oynanır</button></div></div>
+  <div class="optn"><span>Zorluk</span><div class="sel" id="dsel" role="group" aria-label="Zorluk"></div></div><p id="dtext"></p>
+  <div class="optn"><span>Karakter</span><div class="sel" id="ksel" role="group" aria-label="Karakter"></div></div><p id="ktext"></p>
+  <div class="optn"><span>Silah</span><div class="sel" id="wsel" role="group" aria-label="Başlangıç silahı"></div></div>
+  <div id="opts"><p id="gpuw" hidden><b>Oyun zayıf ekran kartında çalışıyor (Intel).</b> Bilgisayarında güçlü bir kart varsa: Windows Ayarlar, Sistem, Ekran, Grafik. Tarayıcını seç, Yüksek performans yap ve tarayıcıyı yeniden başlat.</p><p id="best"></p><div class="row qrow"><div class="sel" id="qsel" role="group" aria-label="Görüntü kalitesi"></div></div><details id="cred"><summary>Kullanılan modeller</summary>Poly Haven (CC0): silah, eşya, taş, ağaç, bitki ve zemin taramaları. Microsoft Rocketbox (MIT): karakterler, horoz ve hareketler. OpenGameArt (CC0): balkabağı (hooded_kian), çifte, AKM, Lightning tüfeği, demir taç. Tırpan, arbalet ve hortum Poly Haven taramalarının parçalarından birleştirildi. Yazılar: Grenze ve Rammetto One'dan oyulan Tohum Oyma (SIL OFL 1.1).</details></div>
+</div>
+<svg id="cur" viewBox="0 0 24 30" hidden aria-hidden="true"><path d="M2 2v22l6-5 4 9 5-2-4-9 8-1Z"/></svg>
+<div id="pick" class="scr" hidden><h2 id="ptitle"></h2><div id="cards"></div><div id="own"></div><p id="banN"></p><button id="rr" class="btn alt" hidden></button></div>
+<div id="paused" class="scr" hidden><h2>Mola</h2><div class="sheet"><label>Fare hassasiyeti<input id="sens" type="range" min="0.2" max="3" step="0.05"></label><label>Ses<input id="vol" type="range" min="0" max="1" step="0.05"></label><div class="sel" id="qsel2" role="group" aria-label="Görüntü kalitesi"></div></div><button id="cont" class="btn main">Devam et</button><div class="row"><button id="howP" class="btn alt">Nasıl kazanılır</button><button id="again" class="btn alt">Baştan başla</button><button id="home2" class="btn alt">Ana menü</button></div></div>
+<div id="end" class="scr" hidden><div class="sheet"><h2 id="etitle"></h2><p id="why"></p><p id="close"></p><p id="tip"></p><dl id="estats"></dl><div id="gain"></div></div><div class="row"><button id="go" class="btn main"></button><button id="seraE" class="btn alt">Sera</button><button id="home" class="btn alt">Ana menü</button></div></div>
+<div id="how" class="scr" hidden><div class="sheet"><h2>Nasıl kazanılır</h2><ol>
+  <li><i data-i="kabak"></i><b>Kafayı kopar</b>Kabak kafalıları kafasından vur. Kafa, ateş ettiğin yöne uçar.</li>
+  <li><i data-i="saksi"></i><b>Saksıya düşür</b>Işığın dibindeki sarı çembere düşen kafa tohum olur. Her saksıya 3 kafa gerekir.</li>
+  <li><i data-i="zirh"></i><b>Bekçiyi yen</b>Bütün saksılar dolunca dünyanın bekçisi gelir. Kafasına ateş et.</li>
+  <li><i data-i="tac"></i><b>Kral'ı devir</b>Q ile gezegeni patlat, sıradaki dünyaya geç. Dördüncü dünyada Karanlık Kral'ı yenersen kazanırsın.</li></ol>
+  <div id="keys"><span><kbd>W A S D</kbd>Koş</span><span><kbd>Sol tık</kbd>Ateş</span><span><kbd>Boşluk</kbd>Zıpla, kafaya basarsan da kopar</span><span><kbd>Shift</kbd>Atıl</span><span><kbd>C</kbd>Havadan yere çakıl</span><span><kbd>1 2</kbd>Silah değiştir</span><span><kbd>R</kbd>Doldur</span><span><kbd>Sağ tık</kbd>Nişan al. Tırpanı fırlat, Kafa Topu'yla kafa çek</span><span><kbd>F</kbd>Tam ekran</span></div></div><button id="howX" class="btn main">Anladım</button></div>
+<div id="sera" class="scr" hidden><h2>Sera <span id="scur"></span></h2><div id="tabs" class="sel"></div><div id="qbox" class="sheet"><ul id="quests"></ul></div><div id="shelf"></div><div id="tals"></div><div id="shop"></div><button id="seraX" class="btn main">Kapat</button></div>
+<div id="day" class="scr" hidden><div class="sheet"><h2>Günün Gezegeni</h2><p id="dayT"></p><div id="dayB"></div></div><div class="row"><button id="dayGo" class="btn main">Başla</button><button id="dayX" class="btn alt">Geri</button></div></div>
+<script type="text/plain" id="pack">/*PACK*/</script>
+<script type="module">/*GAME*/</script>
+</body>
+</html>

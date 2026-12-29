@@ -33,7 +33,7 @@ const gone = (e) => e.st === 'dead' || e.st === 'launched';
 
 export class Enemies {
   constructor(scene, G) {
-    this.G = G; this.list = []; this.fly = []; this.orbs = []; this.waves = [];
+    this.G = G; this.list = []; this.npc = []; this.fly = []; this.orbs = []; this.waves = [];
     const P = (this.P = enemyParts()); this.mesh = {}; this.nw = {};
     const mk = (k, p, cap, x = {}) => { const g = p.geo, at = (n, s) => g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(cap * s), s).setUsage(THREE.DynamicDrawUsage)); at('aFlash', 1); if (x.an) at('aAn', 4); if (x.tint) { at('aTint', 3); at('aGlow', 3); }
       const m = new THREE.InstancedMesh(g, p.mat, cap); if (p.depth) m.customDepthMaterial = p.depth; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; if (x.an) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage); scene.add(m); this.mesh[k] = m; };
@@ -123,7 +123,7 @@ export class Enemies {
     const G = this.G; if (gone(e) || !e.head) return false;
     if (e.hat > 0) {
       e.hat -= stomp ? 2 : n; e.flash = 1; this.flinch(e, d, 16); S.ting(); G.fx.burst(e.hw, { n: 10, color: ['#fff', '#ffc46a'], speed: 9, size: 0.03, life: 0.4, glow: 4 });
-      if (e.hat <= 0) { this.fly.push(this.mkFly(e, d, true)); if (e.boss) { G.say(e.type === 'kral' ? 'TAÇ DÜŞTÜ!' : 'ZIRH KIRILDI!', 'big'); G.shake(0.5); } }
+      if (e.hat <= 0) { this.fly.push(this.mkFly(e, d, true)); if (e.boss) { G.say(e.type === 'kral' ? 'TAÇ DÜŞTÜ!' : 'ZIRH KIRILDI!', 'big up'); G.shake(0.5); } }
       return false;
     }
     e.headHp -= stomp ? 2 : n; this.flinch(e, d, 20);
@@ -133,7 +133,7 @@ export class Enemies {
   // Rastgelelik yok: kafa, önizlemede gördüğün yere düşer
   launchVel(e, d, pow, out) { return out.copy(d).multiplyScalar(9.5 * pow).addScaledVector(e.dir, 6 + pow * 0.6); }
   mkFly(e, d, hat, pow = 1) {
-    return { type: e.type, rare: hat ? null : e.rare, hat, sc: e.sc, n: Math.min(3, e.n + (e.rare === 'ikiz' ? 1 : 0)), own: this.G.shooting() || this.G.stomping, jug: 0, pos: e.hw.clone(), vel: this.launchVel(e, d, hat ? 0.7 : pow, V()), ax: randDir(), spin: rand(7, 15), ang: 0, t: 0, hits: 0, col: e.D.col, big: e.boss, q0: new THREE.Quaternion().setFromRotationMatrix(this.basis(e, base)) };
+    return { type: e.type, rare: hat ? null : e.rare, hat, sc: e.sc, n: Math.min(3, e.n + (e.rare === 'ikiz' ? 1 : 0)), own: this.G.shooting() || this.G.stomping, jug: 0, pos: e.hw.clone(), vel: this.launchVel(e, d, hat ? 0.7 : pow, V()), ax: randDir(), spin: rand(7, 15), ang: 0, t: 0, hits: 0, col: e.D.col, big: e.boss, fire: e.burn > 0 && !hat ? 1.5 : 0, q0: new THREE.Quaternion().setFromRotationMatrix(this.basis(e, base)) };
   }
   kill(e, d, head, pow = 1) {
     const G = this.G; if (gone(e)) return;
@@ -174,7 +174,7 @@ export class Enemies {
   }
   // Çivilenen kafa tuzak olur, en çok 5 tane durur
   stick(f) { const L = this.fly.filter((x) => x.stuck && !x.dead); if (L.length >= 5) this.trap(L[0], true); f.stuck = 1; f.t = 0; f.vel.set(0, 0, 0); S.thunk(); up.copy(f.pos).normalize(); this.G.fx.burst(f.pos, { n: 10, color: ['#8a6a44', '#c8a878'], speed: 4, size: 0.05, dir: up, glow: 1 }); }
-  trap(f, end) { if (f.dead) return; const G = this.G; if (f.spike && !end) { f.spike = 0; f.t = -0.8; } else { f.dead = true; const q = !end && G.world.nearestPlot(up.copy(f.pos).normalize()); if (q && G.world.arc(q.dir, up) < 24) this.twin(f.pos, f.type, f.n); } if (G.world.nearestPlot(up.copy(f.pos).normalize())) G.planet.paint(up, 3, 1); G.own('bow', () => G.boom(f.pos.clone(), f.wide ? 5 : 3.6, 110, { heads: true })); }
+  trap(f, end) { if (f.dead) return; const G = this.G; if (f.spike && !end) { f.spike = 0; f.t = -0.8; } else { f.dead = true; const q = !end && G.world.nearestPlot(up.copy(f.pos).normalize()); if (q && G.world.arc(q.dir, up) < 24) this.twin(f.pos, f.type, f.n); } if (G.world.nearestPlot(up.copy(f.pos).normalize())) G.planet.paint(up, 3, 1); G.own('bow', () => G.boom(f.pos.clone(), f.wide ? 5 : 3.6, 110, { heads: true })); if (f.web) G.own('bow', () => G.web(f.pos.clone(), f.web)); }
   // Hortlak: Mezarcı'nın kafası düşman kovalar
   raise(pos, type) { if (this.fly.filter((x) => x.pet).length >= 4) return; S.rare(); this.G.fx.burst(pos, { n: 20, color: ['#40ff70', '#e8dcc0'], speed: 5, size: 0.06, glow: 3 }); this.fly.push({ pet: 1, rare: 'kemik', type, hat: false, sc: 0.8, n: 1, jug: 0, pos: pos.clone(), vel: V(), ax: V().set(0, 1, 0), spin: 0, ang: 0, t: 0, cd: 0.3, hits: 9, col: '#40ff70', q0: new THREE.Quaternion(), i: rand(6.28) }); }
   petStep(f, dt) {
@@ -205,11 +205,11 @@ export class Enemies {
     return false;
   }
   bossHit(e, dist) {
-    const G = this.G; e.cd = Math.max(0.9, G.mixD(3.4 - G.stage * 0.35, 2.6 - G.stage * 0.2));
+    const G = this.G; e.cd = Math.max(0.9, G.mixD(3.4 - G.stage * 0.35, 2.6 - G.stage * 0.2)) + (G.stage ? 0 : 0.9);
     if (e.type === 'kral') { this.wave(e, 46, 14); if (e.headHp < e.hp0 / 2) { e.echo = 0.55; e.cd *= 0.7; } for (let k = 0; k < (G.run.dark < 0 ? 2 : 3); k++) G.spawnNear(null, 14, 24); }
     else if (e.type === 'migfer') { e.kv.addScaledVector(e.face, 40); e.ram = 0.75; S.king(); }
     else if (e.type === 'zipzip') { e.vh = 13; e.big = true; e.kv.addScaledVector(e.face, clamp(dist, 6, 22)); S.jump(); }
-    else if (e.type === 'orak') { e.rams = 2; e.kv.addScaledVector(e.face, 36); e.ram = 0.6; S.king(); }
+    else if (e.type === 'orak') { e.rams = G.stage ? 2 : 1; e.kv.addScaledVector(e.face, 36); e.ram = 0.6; S.king(); }
     else if (e.type === 'sis') { if (dist > 9) this.blink(e, 11); for (let i = 0; i < 9; i++) this.spit(e, e.face.clone().applyAxisAngle(e.dir, (i / 9) * 6.283), 8); S.spit(); }
     else if (e.type === 'kayan') { for (let i = -2; i < 3; i++) this.spit(e, e.face.clone().applyAxisAngle(e.dir, i * 0.24), 12); e.kv.addScaledVector(e.face, 34); e.ram = 0.7; S.spit(); }
     else if (e.type === 'kostebek') { this.dive(e); S.king(); }
@@ -238,25 +238,27 @@ export class Enemies {
       if (e.st === 'rise') { if (e.t <= 0) { e.st = 'walk'; if (e.out) { e.out = false; if (king) this.wave(e, 22, 12); } } this.anim(e, dt); this.pose(e); if (king && Math.random() < dt * 20) G.shake(0.06); continue; }
       if (e.ram <= 0) e.face.lerp(to, 1 - Math.exp(-(king ? 5 : 8) * dt)); tangent(e.face, e.dir).normalize();
       const lit = P.bloomAt(e.dir) > 0.5;
+      // Tutuşan düşman: can bitince kafa kopar, tohum boşa gitmez
+      if (e.burn > 0) { e.burn -= dt; e.bt = (e.bt || 0) - dt; G.burnFx(e, dt); if (e.bt <= 0) { e.bt = 0.35; let dead = false; if (e.pl) for (const o of list) if (o !== e && !gone(o) && o.st !== 'rise' && !(o.burn > 0) && o.bw.distanceToSquared(e.bw) < e.pl * e.pl) { G.ignite(o, e.bk, e.bi, e.pl); break; } G.own(e.bi, () => { dead = this.hitBody(e, 8 * e.bk * G.dmgK(), e.dir.clone(), 0, true); }, true); if (dead) continue; } }
       if (G.biome.lava && !king && !D.fly && e.h <= 0 && P.wet(e.dir)) { e.lv = (e.lv || 0) + dt; if (e.lv > 0.4) { e.lv = 0; e.flash = 0.5; if (this.hitBody(e, 14, e.dir.clone(), 0)) continue; } }
       if (lit && st.thorn && !D.fly) { e.th += dt; if (e.th > 0.5) { e.th = 0; if (this.hitBody(e, 3.5 * st.thorn, e.dir.clone(), 0)) continue; } }
       const slowK = king || !lit ? 1 : st.frost ? (st.frost > 1 ? 0.3 : 0.5) : 0.8;
       const sp = D.spd * X.spd * slowK * (e.slow > 0 && !king ? 0.35 : 1) * (king && dist > 18 ? 2.6 : 1) * (e.elite ? 1.1 : 1);
-      mv.set(0, 0, 0);
+      mv.set(0, 0, 0); if (e.prop > 1) mv.crossVectors(e.dir, e.face).multiplyScalar(3.2 * Math.sin(G.t * 0.7 + (e.wk ??= rand(6)))); // atış alanı kuklası
       if (e.ram > 0) { e.ram -= dt; e.vx += 20 * dt; if (dist < (king ? 2.6 : 1.7) && p.h < 2) G.hurt(e.bw, king ? 'dev' : e.type, e.type);
         if (e.ram <= 0) { if (!king) { e.slow = 1.3; e.cd = rand(2.6, 3.6); } else if (e.rams > 0) { e.rams--; e.face.copy(to); e.kv.copy(to).multiplyScalar(36); e.ram = 0.6; S.dash(); } else this.wave(e, 14, 12); } }
-      if (plot && e.st === 'walk') {
+      if (e.prop) { e.st = 'walk'; e.arm = 0; } else if (plot && e.st === 'walk') {
         if (dist > 2.9) mv.copy(to).multiplyScalar(sp);
         else { e.eat += dt; e.tx = Math.sin(e.eat * 14) * 0.25; if (e.eat > 3.2) { e.eat = 0; plot.seeds.pop(); G.world.socks(plot); e.stole = true; S.fail(); G.toast('Tohum çalındı!', 'Mavi hırsızın kafası iki tohum sayılır'); } }
       } else if (e.st === 'walk') {
         const reach = e.type === 'bomba' ? 2.3 : 1.8;
         if (D.m && !king && this.special(e, dt, dist, sp, winding)) { if (e.st === 'wind') winding++; } else if (D.range) {
           if (dist > D.range || e.dive > 0.35) mv.copy(to).multiplyScalar(sp * (e.dive > 0.35 ? 1.9 : 1)); else if (dist < 7) mv.copy(to).multiplyScalar(-sp * 0.8); else mv.crossVectors(e.dir, to).multiplyScalar(sp * 0.6 * Math.sin(e.ph * 0.3));
-          if (e.cd <= 0 && dist < D.range + 5) { e.st = 'wind'; e.t = (king ? 0.8 : 0.55) * X.wind; if (king) S.king(); }
+          if (e.cd <= 0 && dist < D.range + 5) { e.st = 'wind'; e.t = (king ? (G.stage ? 0.8 : 1.05) : 0.55) * X.wind; if (king) S.king(); }
         } else {
           mv.copy(to).multiplyScalar(sp);
           const can = D.hop && !king && e.h > 0 ? false : king ? dist < (e.type === 'kral' ? 11 : 22) : dist < reach && Math.abs(p.h - e.h) < 1.6;
-          if (can && e.cd <= 0 && (king || winding < X.token)) { e.st = 'wind'; e.t = (king ? 0.85 : e.type === 'bomba' ? 0.6 : D.hop ? 0.8 : 0.45) * X.wind; winding++; if (king) S.king(); }
+          if (can && e.cd <= 0 && (king || winding < X.token)) { e.st = 'wind'; e.t = (king ? (G.stage ? 0.85 : 1.1) : e.type === 'bomba' ? 0.6 : D.hop ? 0.8 : 0.45) * X.wind; winding++; if (king) S.king(); }
           else if (dist < (king ? 4 : reach * 0.7)) mv.multiplyScalar(0);
         }
         if (D.hop && !king) { if (e.h <= 0) e.hopT -= dt; if (e.h <= 0 && e.hopT <= 0) { e.vh = 5.2; e.hops = (e.hops || 0) + 1; e.hopT = e.hops % 2 ? 0.18 : rand(1, 1.5); } mv.multiplyScalar(e.h <= 0 ? 0 : 1.35); }
@@ -302,7 +304,7 @@ export class Enemies {
           if (f.type === 'bomba') { this.plant(f); break; }
           f.last = e; f.hits++; if (!f.shot) G.run.bowls++; b.copy(f.vel).normalize(); if (G.t - G.bowlT > 0.6) { G.bowlT = G.t; G.say('BOWLING!', 'gold', e.hw); }
           if (f.shot) { G.flyOwn = 1; G.aimHit = true; } const up2 = up.clone(), hd = e.head && e.hw.distanceToSquared(f.pos) < e.bw.distanceToSquared(f.pos);
-          if (e.hat > 0) this.hitHead(e, b.clone()); else if (f.shot && hd && !this.blocks(e, b)) this.hitHead(e, b.clone()); else this.hitBody(e, f.shot ? 75 * G.dmgK() : 80, b.clone(), 8, true);
+          const n = e.boss && f.shot ? 3 : 1; if (e.hat > 0) this.hitHead(e, b.clone(), { n }); else if (f.shot && hd && !this.blocks(e, b)) this.hitHead(e, b.clone(), { n }); else this.hitBody(e, f.shot ? 75 * G.dmgK() : 80, b.clone(), 8, true);
           G.flyOwn = 0; f.vel.multiplyScalar(0.8).addScaledVector(up2, 2.5);
           if (st.split && !f.split && !f.dry && f.type !== 'bomba') { f.split = true; for (let k = 0; k < st.split; k++) extra.push({ ...f, n: 1, rare: null, vel: f.vel.clone().applyAxisAngle(up2, k ? -0.7 : 0.7), pos: f.pos.clone(), ax: randDir(), q0: f.q0.clone() }); }
           if (st.pinball && !f.dry && f.type !== 'bomba') { const q = G.world.nearestPlot(up2); if (q) this.homeTo(f, q); }
@@ -334,15 +336,15 @@ export class Enemies {
     const put = (k, mat, fl) => { const m = this.mesh[k], i = N[k]; if (i >= m.instanceMatrix.count) return -1; N[k]++; mat.toArray(m.instanceMatrix.array, i * 16); m.geometry.attributes.aFlash.array[i] = fl; return i; };
     const head = (type, mat, fl, gl) => { const i = put('head', mat, fl); if (i < 0) return; const g = this.mesh.head.geometry.attributes, [t, c] = this.look[type]; t.toArray(g.aTint.array, i * 3); g.aGlow.array[i * 3] = c.r * gl; g.aGlow.array[i * 3 + 1] = c.g * gl; g.aGlow.array[i * 3 + 2] = c.b * gl; };
     const hatOf = (t) => (t === 'kral' ? 'crown' : 'pot');
-    for (const e of this.list) {
+    for (const e of this.npc.length ? this.list.concat(this.npc) : this.list) {
       // Ufkun arkasında kalanı ekran kartına hiç gönderme
       if (e.st !== 'launched') { const top = R.R + e.h + 2.6 * e.sc, c = e.dir.dot(cam) / cr; if (c < Math.cos(Math.min(3.1, hor + Math.acos(Math.min(1, Rm / top)) + 0.03))) continue; }
       if (e.st === 'dead' || e.st === 'launched') this.anim(e); this.xform(e, base);
       const f = e.flash * 0.55, ch = this.P.chars[e.m], ang = -e.arm * 2.3, zip = e.type === 'zipzip';
       if (ch) { if (zip) M.copy(base).scale(a.set(2, 2, 2)); const i = put(e.m, zip ? M : base, f); if (i >= 0) { this.tint[e.type].toArray(this.mesh[e.m].instanceColor.array, i * 3); const g = this.mesh[e.m].geometry.attributes.aAn.array; g[i * 4] = e.f0; g[i * 4 + 1] = e.f1; g[i * 4 + 2] = e.mx; g[i * 4 + 3] = ang; } } else put('cloak', base, f);
-      if (e.head) { this.neck(e, b); L.compose(b, Q.setFromEuler(E.set(-e.tx * 0.5 + 0.06 + e.arm * 0.2, Math.sin(e.ph * 0.23) * 0.12, Math.sin(e.ph * 0.5 + 1) * 0.07)), ONE); M.multiplyMatrices(base, L); if (zip) M.scale(a.set(0.72, 0.72, 0.72)); head(e.rare ? 'r_' + e.rare : e.type, M, f, (e.elite ? 2.1 : e.rare ? 2.4 : 1.25) + e.arm * 1.4); if (e.hat > 0) put(hatOf(e.type), M, f); }
+      if (e.head) { this.neck(e, b); L.compose(b, Q.setFromEuler(E.set(-e.tx * 0.5 + 0.06 + e.arm * 0.2, Math.sin(e.ph * 0.23) * 0.12, Math.sin(e.ph * 0.5 + 1) * 0.07)), ONE); M.multiplyMatrices(base, L); if (zip) M.scale(a.set(0.72, 0.72, 0.72)); head(e.rare ? 'r_' + e.rare : e.type, M, f, (e.glow ?? (e.elite ? 2.1 : e.rare ? 2.4 : 1.25)) + e.arm * 1.4); if (e.npc) (e.hm ||= new THREE.Matrix4()).copy(M); if (e.hat > 0) put(hatOf(e.type), M, f); }
       if (e.type === 'kalkan' && !e.broken) { M.multiplyMatrices(base, L.compose(a.set(0.1, 1.05 - e.arm * 0.15, 0.46 + e.arm * 0.2), Q.setFromEuler(E.set(e.arm * 0.25, 0, 0)), ONE)); put('shield', M, f); }
-      const tl = this.P.tool[e.m]; if (tl) { const r = ch.rig;
+      const tl = this.P.tool[e.m]; if (tl && !e.npc) { const r = ch.rig;
         if (tl[2] === 'back') { r.mat(r.sp, e.f0, e.f1, e.mx, H); W.multiplyMatrices(base, H).multiply(L.makeTranslation(0, 1.2, -0.3)); }
         else { r.mat(r.ua, e.f0, e.f1, e.mx, H); b.copy(r.sh).applyMatrix4(H); r.mat(r.rh, e.f0, e.f1, e.mx, H); H.multiply(r.gm); if (ang) H.premultiply(L.makeTranslation(-b.x, -b.y, -b.z)).premultiply(L.makeRotationX(ang)).premultiply(L.makeTranslation(b.x, b.y, b.z)); W.multiplyMatrices(base, H);
           if (tl[2] === 'hang') { b.setFromMatrixPosition(W); W.copy(base).multiply(L.makeRotationX(Math.sin(e.ph) * 0.2)).setPosition(b); } }

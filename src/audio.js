@@ -90,6 +90,8 @@ export const S = {
   bow() { tone(190, 70, 0.16, { type: 'triangle', g: 0.7 }); noise(0.07, { f: 3200, f1: 900, g: 0.45 }); tone(620, 560, 0.18, { type: 'triangle', g: 0.12, wet: 0.3 }); },
   thunk() { if (!gate('thunk', 0.06)) return; tone(170, 60, 0.12, { type: 'square', g: 0.3, lp: 900 }); noise(0.06, { f: 1400, g: 0.4 }); },
   hose() { if (!gate('hose', 0.09)) return; noise(0.17, { f: 2300 + Math.random() * 500, f1: 1500, type: 'bandpass', q: 0.7, g: 0.2 }); },
+  flame() { if (!gate('flame', 0.085)) return; noise(0.24, { f: 620 + Math.random() * 260, f1: 260, g: 0.36 }); noise(0.16, { f: 1500 + Math.random() * 400, f1: 700, type: 'bandpass', q: 0.6, g: 0.1 }); tone(58, 44, 0.18, { g: 0.14 }); },
+  ignite() { if (!gate('ignite', 0.14)) return; noise(0.3, { f: 380, f1: 1300, type: 'bandpass', q: 0.8, g: 0.24 }); },
   gulp() { tone(320, 90, 0.12, { type: 'square', g: 0.2, lp: 900 }); tone(110, 60, 0.12, { g: 0.5 }); },
   rare() { [0, 4, 7, 11, 14].forEach((s, i) => tone(hz(s + 12), hz(s + 12), 0.5, { type: 'triangle', g: 0.15, at: i * 0.07, wet: 0.7 })); },
   lob() { tone(140, 320, 0.13, { type: 'triangle', g: 0.5 }); noise(0.1, { f: 900, g: 0.4 }); },

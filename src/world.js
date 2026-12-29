@@ -65,6 +65,7 @@ export class World {
   }
   socks(p) { p.socks.forEach((s, i) => { const t = p.seeds[i]; s.visible = !!t && !p.done; if (t) { const [tn, gl] = LOOK[t] || LOOK.piyon, u = s.material.userData.u; u.uTint.value.set(tn || '#000'); u.uGlow.value.set(gl).multiplyScalar(1.4); } }); }
   grow(p) {
+    if (this.G.range) return this.G.range.full(p);
     const G = this.G, cnt = {}, jok = p.seeds.filter((s) => s === 'ucan').length; for (const s of p.seeds) if (s !== 'ucan') cnt[s] = (cnt[s] || 0) + 1;
     const top = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0] || ['tukuruk', 0], n = top[1] + jok, type = n >= 2 ? top[0] : 'surpriz', k = n >= 3 ? 2 : 1, D = PLANTS[type];
     p.done = type; p.ring.visible = false; p.k = k; p.cd = 0; this.socks(p); p.beam.material.color.set(D.col).multiplyScalar(0.1);
@@ -85,6 +86,8 @@ export class World {
     const c = this.chest; if (!c || c.st) return; c.st = 1; S.bell(); const G = this.G; G.say('SANDIK BEKÇİLERİ', 'big'); c.guards = [];
     for (let i = 0; i < 3 + Math.min(3, G.stage); i++) { const d = tangent(randDir(V()), c.dir).normalize(), ar = 5 / G.planet.R, e = G.en.spawn(pick(['piyon', 'migfer', 'zipzip']), c.dir.clone().multiplyScalar(Math.cos(ar)).addScaledVector(d, Math.sin(ar)), true); c.guards.push(e); }
   }
+  // Pazar kurulunca çan ve sandık kalkar
+  tidy() { for (const k of ['bell', 'chest']) { const it = this[k]; if (!it) continue; this.root.remove(it.o); this.items = this.items.filter((x) => x !== it); this[k] = null; } this.ch = null; for (const q of this.plots) q.beam.visible = false; }
   // Mermi çan veya sandığa çarptı mı?
   ray(o, d) {
     let best = null; for (const [it, h, r, kind] of [[this.bell, 1.9, 0.95, 'bell'], [this.chest, 0.7, 1.15, 'chest']]) {
@@ -103,7 +106,7 @@ export class World {
   }
 
   update(dt) {
-    const G = this.G, P = G.planet, p = G.p, live = G.mode === 'play' && !G.nova;
+    const G = this.G, P = G.planet, p = G.p, live = G.mode === 'play' && !G.nova && !G.shopOn;
     for (const it of this.items) {
       it.g = Math.min(1, it.g + dt * 1.6); const s = it.pop ? 0 : 1 - (1 - it.g) ** 3; it.o.position.copy(it.dir).multiplyScalar(P.surf(it.dir) - 0.12); it.o.quaternion.setFromUnitVectors(UP, it.dir).multiply(new THREE.Quaternion().setFromAxisAngle(UP, it.yaw)); it.m.scale.setScalar(Math.max(0.001, s));
       if (it.beam) it.beam.scale.set(1 + Math.sin(G.t * 3) * 0.1, 1, 1 + Math.sin(G.t * 3) * 0.1);
@@ -112,7 +115,7 @@ export class World {
     if (!live) return;
     for (const pl of this.plots) {
       const lit = this.mark.visible && this.aimP === pl; pl.ring.material.opacity += ((lit ? 0.85 : 0.3) - pl.ring.material.opacity) * Math.min(1, dt * 10);
-      if (pl.plant) { pl.gg = Math.min(1, (pl.gg || 0) + dt * 1.8); const c = pl.gg; pl.plant.scale.setScalar(Math.max(0.01, (1 + 2.7 * (c - 1) ** 3 + 1.7 * (c - 1) ** 2) * pl.size)); }
+      if (pl.plant) { pl.gg = Math.min(1, (pl.gg || 0) + dt * 1.8); const c = pl.gg; pl.plant.scale.setScalar(Math.max(0.01, (1 + 2.7 * (c - 1) ** 3 + 1.7 * (c - 1) ** 2) * pl.size * (pl.done === 'piyon' ? Math.min(1, Math.max(0.01, (this.dist(pl.dir) - 0.8) / 1.4)) : 1))); }
       if (!pl.done) continue; pl.cd -= dt; const d = this.dist(pl.dir);
       if (pl.done === 'piyon' && pl.cd <= 0) { a.copy(pl.dir).multiplyScalar(P.surf(pl.dir) + 2.8); const e = G.near(a, 19); if (e) { pl.cd = 0.55 / pl.k; const o = a.clone(); b.copy(e.bw).sub(o); G.fx.tracer(o, e.bw, 0.06); G.fx.flash(o, 0.5, '#ffb060', 0.07); G.en.hitBody(e, 42, b.normalize().clone(), 3); } }
       if (pl.done === 'zipzip' && d < 2 && p.h < 0.5 && p.ground) this.launch(20);

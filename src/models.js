@@ -9,7 +9,7 @@ export const LOOK = {
   piyon: ['', '#ff8a24'], migfer: ['#d6952a', '#ffc540'], zipzip: ['#4f8a74', '#4fffc8'], tukuruk: ['#cf8088', '#ff4f98'], sondurucu: ['#6f8cb0', '#4aa4ff'],
   orak: ['#c9a23c', '#ffe070'], sis: ['#8fb09a', '#b8ffd0'], kayan: ['#8fc4e8', '#a8ecff'], kostebek: ['#5a2c20', '#ff5a1c'], seken: ['#b4b8cc', '#d8e0ff'],
   r_altin: ['#e8a800', '#fff0a0'], r_ikiz: ['#d85a9a', '#5affc0'], r_tas: ['#6a6660', '#ffb060'], r_yosun: ['#3a6a1c', '#c8ff50'], r_buz: ['#7ac8f0', '#e0fbff'],
-  r_magma: ['#1c1210', '#ff4a08'], r_ay: ['#c8ccdc', '#8ab0ff'], r_golge: ['#120c18', '#c050ff'], r_gul: ['#c02850', '#ffb0c8'], r_kemik: ['#e8dcc0', '#40ff70'],
+  r_magma: ['#1c1210', '#ff4a08'], r_ay: ['#c8ccdc', '#8ab0ff'], r_golge: ['#120c18', '#c050ff'], r_gul: ['#c02850', '#ffb0c8'], r_kemik: ['#e8dcc0', '#40ff70'], r_cerci: ['', '#ffb24a'],
   bomba: ['#b02412', '#ff3010'], kalkan: ['#d6952a', '#ffc540'], ucan: ['#ded6c4', '#b48aff'], kral: ['#2c211d', '#ff2410'], surpriz: ['#ded6c4', '#ffffff'],
 };
 export const headGeo = (n = 'pumpkin') => geo(n).translate(-0.007, -0.43, -0.014).scale(0.62, 0.62, 0.62);
@@ -60,6 +60,19 @@ export function gunModels() {
     const g = G(), y = 0.085, r = 0.0165, tb = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([P3(0, y, 0.005), P3(0.002, y - 0.002, 0.06), P3(0.02, y - 0.05, 0.13), P3(0.05, y - 0.2, 0.17), P3(0.07, y - 0.5, 0.12)]), 60, r, 24), u = tb.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i) * 0.8);
     g.add(m(geo('g_nozzle'), 'torch', { double: 1 }), m(tb, 'hose', { rough: 0.55, color: '#a9b8a4' })); for (const z of [0.032, 0.05]) g.add(at(new THREE.TorusGeometry(r + 0.001, 0.0032, 10, 30), steel, 0, y, z));
     grip(g, 'hose'); out.hose = { g, hip: [0.17, -0.2, -0.42], mz: [0, 0.1, -0.34], fl: 0.01 }; }
+  { // Alev makinesi: pürmüz gövdesi, delikli çelik namlu, yanında yakıt tüpü ve pirinç boru
+    const g = G(), y = 0.085, soot = new THREE.MeshStandardMaterial({ color: '#4a4540', metalness: 1, roughness: 0.55, normalMap: tex('moon_01.n'), normalScale: V2(0.8, 0.8), side: THREE.DoubleSide }), brass = new THREE.MeshStandardMaterial({ color: '#b07c34', metalness: 1, roughness: 0.34, normalMap: tex('moon_01.n'), normalScale: V2(0.5, 0.5) }), z = (geom) => geom.rotateX(PI / 2);
+    g.add(m(geo('g_nozzle'), 'torch', { double: 1, color: '#8a8078' }), at(z(new THREE.CylinderGeometry(0.013, 0.013, 0.26, 24)), brass, 0, y + 0.005, -0.42));
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.1885, 0); sh.lineTo(0.1885, 0.2); sh.lineTo(0, 0.2); for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) { const h = new THREE.Path(); h.absellipse((i + 0.5 + (j % 2) * 0.24) * 0.0232 + 0.001, 0.022 + j * 0.039, 0.0068, 0.0125, 0, PI * 2, true); sh.holes.push(h); }
+    const jk = new THREE.ShapeGeometry(sh, 10), P = jk.attributes.position; { const src = jk.toNonIndexed(), T = src.attributes.position, V3 = [], N3 = [], U3 = [], put = (p) => { const a = (p[0] / 0.1885) * PI * 2; V3.push(Math.cos(a) * 0.03, y + 0.005 + Math.sin(a) * 0.03, -0.33 - p[1]); N3.push(Math.cos(a), Math.sin(a), 0); U3.push(p[0] * 8, p[1] * 8); }, cut = (A, B, C, n) => { const w = Math.max(A[0], B[0], C[0]) - Math.min(A[0], B[0], C[0]); if (w < 0.012 || n > 5) return [A, B, C].forEach(put); const q = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ab = q(A, B), bc = q(B, C), ca = q(C, A); cut(A, ab, ca, n + 1); cut(ab, B, bc, n + 1); cut(ca, bc, C, n + 1); cut(ab, bc, ca, n + 1); }; for (let i = 0; i < T.count; i += 3) cut(...[0, 1, 2].map((k) => [T.getX(i + k), T.getY(i + k)]), 0); jk.dispose(); const j2 = new THREE.BufferGeometry(); j2.setAttribute('position', new THREE.Float32BufferAttribute(V3, 3)); j2.setAttribute('normal', new THREE.Float32BufferAttribute(N3, 3)); j2.setAttribute('uv', new THREE.Float32BufferAttribute(U3, 2)); g.add(new THREE.Mesh(j2, soot)); }
+    for (const q of [-0.332, -0.528]) g.add(at(new THREE.TorusGeometry(0.031, 0.0042, 12, 40), brass, 0, y + 0.005, q));
+    g.add(at(new THREE.LatheGeometry([[0.03, 0], [0.034, 0.012], [0.043, 0.05], [0.0445, 0.052], [0.041, 0.052], [0.028, 0.004]].map((p) => V2(...p)), 40).rotateX(-PI / 2), soot, 0, y + 0.005, -0.528));
+    const tx = -0.052, ty = 0.022, tz = -0.43, tank = m(geo('tank').translate(0, 0.0035, 0).scale(0.21, 0.42, 0.21).rotateX(-PI / 2), 'tank', { color: '#d86a48' }); tank.position.set(tx, ty, tz); g.add(tank);
+    for (const q of [-0.49, -0.375]) g.add(at(new THREE.TorusGeometry(0.037, 0.0032, 10, 44), soot, tx, ty, q), at(z(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 10)).rotateX(PI / 2).rotateZ(-0.7), soot, -0.026, 0.055, q));
+    const rub = new THREE.MeshStandardMaterial({ color: '#241f1c', roughness: 0.75, normalMap: tex('moon_01.n'), normalScale: V2(0.4, 0.4) });
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([P3(tx, ty, -0.32), P3(tx - 0.004, ty + 0.012, -0.295), P3(tx - 0.002, ty + 0.045, -0.27), P3(-0.036, y + 0.02, -0.245)]), 40, 0.0058, 14), brass));
+    g.add(at(new THREE.CylinderGeometry(0.0345, 0.0345, 0.012, 40).rotateX(PI / 2), brass, 0, y, 0.03), at(new THREE.CylinderGeometry(0.0225, 0.0255, 0.03, 32).rotateX(PI / 2), brass, 0, y, 0.048), at(new THREE.TorusGeometry(0.0235, 0.003, 10, 36), soot, 0, y, 0.062), new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([P3(0, y, 0.05), P3(0.002, y - 0.002, 0.09), P3(0.02, y - 0.05, 0.15), P3(0.05, y - 0.2, 0.18), P3(0.07, y - 0.5, 0.12)]), 60, 0.0175, 24), rub)); g.children[g.children.length - 1].name = 'kuyruk';
+    grip(g, 'hose'); out.flame = { g, hip: [0.18, -0.21, -0.42], mz: [0, 0.09, -0.6], fl: 0.13 }; }
   return out;
 }
 

@@ -17,6 +17,7 @@ Küçük gezegenlerde geçen, tarayıcıda çalışan 3D bir hayatta kalma nişa
 | 1 2 | Silah değiştir |
 | R | Doldur |
 | Q | Hazır olunca gezegeni patlat |
+| E | Pazarda alışveriş yap |
 | F | Tam ekran |
 
 ## Geliştir

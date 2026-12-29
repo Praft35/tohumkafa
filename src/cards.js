@@ -5,21 +5,21 @@ export const newStats = () => ({ rate: 1, dmg: 1, mag: 1, reload: 1, bloomR: 1, 
 
 const lv = (k) => (s) => { s[k]++; };
 export const CARDS = [
-  { id: 'chain', icon: 'chain', name: 'Statik Filiz', max: 3, text: ['Headshot 1 düşmana yıldırım sıçratır', '2 düşmana sıçrar', '3 düşmana sıçrar'], f: lv('chain') },
+  { id: 'chain', icon: 'chain', name: 'Statik Filiz', max: 3, text: ['Headshot 1 düşmana yıldırım sıçratır', '2 düşmana sıçrar', 'Headshot 3 düşmana yıldırım sıçratır'], f: lv('chain') },
   { id: 'explode', icon: 'explode', name: 'Olgun Kafa', max: 3, text: ['Kafalar düştüğü yerde patlar', 'Patlama büyür ve sertleşir', 'Patlama yeni kafalar koparır'], f: lv('explode') },
-  { id: 'rico', icon: 'rico', name: 'Seken Çekirdek', max: 3, text: ['Headshot mermisi yakındaki 1 kafaya seker', 'Daha uzağa seker', '2 kafaya seker'], f: lv('rico') },
-  { id: 'twin', icon: 'twin', name: 'İkiz Tohum', max: 3, text: ['%15 ihtimalle ikinci bir kafa en yakın saksıya uçar', 'İhtimal %30', 'İhtimal %45'], f: lv('twin') },
+  { id: 'rico', icon: 'rico', name: 'Seken Çekirdek', max: 3, text: ['Headshot mermisi yakındaki 1 kafaya seker', 'Daha uzağa seker', 'Headshot mermisi yakındaki 2 kafaya seker'], f: lv('rico') },
+  { id: 'twin', icon: 'twin', name: 'İkiz Tohum', max: 3, text: ['%15 ihtimalle ikinci bir kafa en yakın saksıya uçar', 'İhtimal %30', '%45 ihtimalle ikinci bir kafa en yakın saksıya uçar'], f: lv('twin') },
   { id: 'pull', icon: 'pull', name: 'Aç Kafa', max: 2, text: ['Uçan kafalar düşmanları peşinden sürükler', 'Çekim çok daha güçlü ve geniş'], f: lv('pull') },
   { id: 'air', icon: 'air', name: 'Havai Fişek', max: 2, text: ['Havada vurduğun kafa etrafına yıldırım saçar', 'Yıldırım iki kat düşmana gider'], f: lv('air') },
   { id: 'harvest', icon: 'harvest', name: 'Biçerdöver', max: 2, text: ['Atılırken içinden geçtiğin miğfersiz kafalar kopar', 'Miğferleri de söker, +1 atılma'], f: (s) => { s.harvest++; if (s.harvest > 1) s.dashes++; } },
   { id: 'slam', icon: 'slam', name: 'Ağır Çakılış', max: 2, text: ['C ile yere çakılınca yakındaki kafalar kopar', 'Alan ikiye katlanır'], f: lv('slam') },
   { id: 'wing', icon: 'wing', name: 'Kanatlı Tohum', max: 2, text: ['Havada bir kez daha zıplarsın', 'Bir zıplama daha'], f: lv('jumps') },
-  { id: 'hunter', icon: 'hunter', name: 'Avcı Ritmi', max: 3, text: ['Iskalamadan yaptığın her headshot ateşi hızlandırır', 'Hızlanma ikiye katlanır', 'Hızlanma üçe katlanır'], f: lv('hunter') },
+  { id: 'hunter', icon: 'hunter', name: 'Avcı Ritmi', max: 3, text: ['Iskalamadan yaptığın her headshot ateşi hızlandırır', 'Hızlanma ikiye katlanır', 'Iskalamadan yaptığın headshot\'ların verdiği hız üçe katlanır'], f: lv('hunter') },
   { id: 'recycle', icon: 'recycle', name: 'Geri Dönüşüm', max: 2, text: ['Headshot şarjöre 1 mermi geri koyar', '2 mermi geri koyar'], f: lv('recycle') },
   { id: 'frost', icon: 'frost', name: 'Soğuk Kök', max: 2, text: ['Çiçekli zemin düşmanları çok yavaşlatır', 'Neredeyse dondurur'], f: lv('frost') },
-  { id: 'thorn', icon: 'thorn', name: 'Dikenli Bahçe', max: 3, text: ['Çiçekli zemin düşmanlara hasar verir', 'Hasar ikiye katlanır', 'Hasar üçe katlanır'], f: lv('thorn') },
-  { id: 'bees', icon: 'bees', name: 'Arı Dostu', max: 3, text: ['Senin için savaşan bir arı', 'İkinci arı', 'Üçüncü arı'], f: lv('bees') },
-  { id: 'turret', icon: 'turret', name: 'Nöbetçi Korkuluk', max: 3, text: ['Düşen kafalar bazen ateş eden korkuluk olur', 'Daha sık', 'Çok daha sık'], f: lv('turret') },
+  { id: 'thorn', icon: 'thorn', name: 'Dikenli Bahçe', max: 3, text: ['Çiçekli zemin düşmanlara hasar verir', 'Hasar ikiye katlanır', 'Çiçekli zeminin verdiği hasar üçe katlanır'], f: lv('thorn') },
+  { id: 'bees', icon: 'bees', name: 'Arı Dostu', max: 3, text: ['Senin için savaşan bir arı', 'İkinci arı', 'Senin için savaşan 3 arı'], f: lv('bees') },
+  { id: 'turret', icon: 'turret', name: 'Nöbetçi Korkuluk', max: 3, text: ['Düşen kafalar bazen ateş eden korkuluk olur', 'Daha sık', 'Düşen kafalar çok daha sık ateş eden korkuluk olur'], f: lv('turret') },
   { id: 'vamp', icon: 'vamp', name: 'Kan Portakalı', max: 2, text: ['Her 25 headshot bir kalp doldurur', 'Her 15 headshot'], f: lv('vamp') },
   // Görevle açılanlar
   { id: 'gum', lock: 1, icon: 'gum', name: 'Zıplayan Kafa', max: 2, text: ['Çemberi 2,5 metre kaçıran kafa da saksıya seker', 'Çemberi 5 metre kaçıran kafa da seker'], f: lv('gum') },
@@ -59,6 +59,7 @@ export const WEAPONS = {
   scythe: { name: 'TIRPAN', icon: 'scythe', mag: 1, rate: 0.5, dmg: 90, pellets: 1, spread: 0, reload: 1, push: 6, pow: 1, melee: 1, reach: 4.2, cleave: 5, lock: 1, text: 'Yakından biçer, mermi istemez. Sağ tık fırlatır: önündekileri biçip eline döner.' },
   bow: { name: 'ARBALET', icon: 'bow', mag: 4, rate: 0.7, dmg: 110, pellets: 1, spread: 0, reload: 1.35, push: 5, pow: 1, pin: 1, lock: 1, text: 'Kafayı ağaca ya da yere çiviler. Yanına düşman gelince patlar, tohumu yakındaki saksıya uçar.' },
   hose: { name: 'HORTUM', icon: 'hose', mag: 80, rate: 0.06, dmg: 3, pellets: 1, spread: 0, reload: 0.95, push: 1, pow: 1, hose: 1, lock: 1, text: 'Hasarı az, kafayı büyütür. Büyüyen kafa iki tohum sayılır. Ateş topunu söndürür.' },
+  flame: { name: 'ALEV MAKİNESİ', icon: 'flame', mag: 100, rate: 0.06, dmg: 5, pellets: 1, spread: 0, reload: 1.6, push: 1, pow: 0.7, flame: 1, range: 9, text: 'Yakındaki sürüyü tutuşturur, yanan kafa kopar. Kalkan durdurmaz, miğferi eritir. Sağ tık alevi uzatır.' },
 };
 
 export const BIOMES = [
@@ -66,7 +67,7 @@ export const BIOMES = [
   { id: 'mantar', name: 'Sisli Koru', icon: 'mantar', pal: 1, air: { zen: '#56625c', hor: '#98a294', sun: '#ffe0b4', si: 2.7, fog: 0.024, cl: 0.85 }, text: 'Her yerde zıplatan traktör lastikleri', grav: 1, pads: 10, foe: 'sis' },
   { id: 'buz', name: 'Buzul', icon: 'buz', pal: 2, air: { zen: '#5a7a9c', hor: '#c0ccd8', sun: '#ffe4c8', si: 3.2, fog: 0.018, cl: 0.65 }, text: 'Zemin kayar, hızını koru', grav: 1, ice: 1, foe: 'kayan' },
   { id: 'kor', name: 'Kor', icon: 'kor', pal: 3, air: { zen: '#3a302e', hor: '#8c5a40', sun: '#ffb488', si: 4, fog: 0.019, cl: 0.8, fk: 0.5 }, text: 'Yer patlar, lav yakar. Düşmanı üstüne çek.', grav: 1, geyser: 1, lava: 1, foe: 'kostebek' },
-  { id: 'ay', name: 'Ay Tozu', icon: 'ay', pal: 4, air: { zen: '#04070f', hor: '#26324a', sun: '#c0d0ff', si: 2.9, fog: 0.011, cl: 0.25, star: 1 }, text: 'Düşük yerçekimi, kafalar çok uzağa uçar', grav: 0.5, foe: 'seken' },
+  { id: 'ay', name: 'Ay Tozu', icon: 'ay', pal: 4, air: { zen: '#04070f', hor: '#26324a', sun: '#c0d0ff', si: 2.9, fog: 0.011, cl: 0.25, star: 1 }, text: 'Düşük yerçekimi, kafalar çok uzağa uçar', grav: 0.5, hm: 2.2, foe: 'seken' },
 ];
 
 // Saksı bitkileri: 3 kafanın çoğunluğu türü belirler. Üçü aynıysa etki iki kat.
@@ -122,6 +123,7 @@ export const GRAFTS = {
   scythe: [{ name: 'Uzun Sap', text: 'Daha uzağa yetişir, önündeki herkesi biçer, daha uzağa uçar', mod: { reach: 6, cleave: 9 } }, { name: 'Kan Hasadı', text: 'Biçtiğin her 12 kafa bir kalp doldurur', mod: { blood: 1 } }],
   bow: [{ name: 'Üçlü Yay', text: 'Yelpaze gibi üç ok atar', mod: { fan: 3 } }, { name: 'Dikenli Tuzak', text: 'Çivili kafa daha geniş ve iki kez patlar', mod: { spike: 1 } }],
   hose: [{ name: 'Kaynar Su', text: 'Kafa çok daha çabuk kopar, gövde haşlanır', mod: { boil: 1 } }, { name: 'Gübreli Su', text: 'Büyüyen kafa üç tohum sayılır', mod: { rich: 1 } }],
+  flame: [{ name: 'Mavi Alev', text: 'Hasarı iki kat, miğferi anında eritir', mod: { dmg: 10, melt: 5, blue: 1 } }, { name: 'Közde Kabak', text: 'Yanan kafa bir tohum fazla sayılır', mod: { roast: 1 } }],
 };
 // Karakterler: her biri turun bir kuralını değiştirir
 export const KISI = {

@@ -60,7 +60,7 @@ export class FX {
       for (const [x, sg] of [[p, 1], [p, -1], [n, 1], [n, 1], [p, -1], [n, -1]]) { arr[k++] = x.x + up.x * sg; arr[k++] = x.y + up.y * sg; arr[k++] = x.z + up.z * sg; } }
     L.x.geometry.attributes.position.needsUpdate = true; L.x.material.color.set(color).multiplyScalar(2); L.t = 0.16; L.x.visible = true;
   }
-  muzzle(pos) { this.light.position.copy(pos); this.light.intensity = 13; }
+  muzzle(pos) { this.light.position.copy(pos); this.light.color.set('#ffb15a'); this.light.intensity = 13; }
 
   update(dt) {
     const P = this.planet;

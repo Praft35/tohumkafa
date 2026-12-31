@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { rand, clamp, lerp, damp, smooth, tangent, uniforms, randDir, withSeed as seeded, pick } from './util.js';
+import { rand, clamp, lerp, damp, smooth, tangent, uniforms, randDir, withSeed as seeded, pick, TOUCH, say } from './util.js';
 import { loadPack, tex, pool, geo, real } from './assets.js';
 import { Planet, RMAX } from './planet.js';
 import { FX, makeSky, flareTex, PETALS } from './fx.js';
@@ -18,20 +18,23 @@ import { PERKS, CURIOS } from './perks.js';
 import { Stall } from './shop.js';
 import { Range } from './range.js';
 import { ico } from './icons.js';
-import { S, initAudio, setVolume, mix } from './audio.js';
+import { makeTouch } from './touch.js';
+import { S, initAudio, setVolume, mix, sleep } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+if (TOUCH) document.documentElement.classList.add('dk');
+const FOV = TOUCH ? 68 : 82; // yatay ve dar ekranda 82 derece düşmanları karınca kadar gösteriyor
 const TEST = new URLSearchParams(location.search).has('test');
 
 /* ---------- Sahne ---------- */
-{ const bar = document.getElementById('loadf'); await loadPack((k) => { bar.style.width = k * 100 + '%'; }); await new Promise((r) => setTimeout(r, 30)); }
+{ const bar = document.getElementById('loadf'); try { await loadPack((k) => { bar.style.width = k * 100 + '%'; }); } catch (e) { document.getElementById('load').textContent = 'Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.'; throw e; } await new Promise((r) => setTimeout(r, 30)); }
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#3a1f78', 0.008);
-const cam = new THREE.PerspectiveCamera(82, 1, 0.08, 1600);
+const cam = new THREE.PerspectiveCamera(FOV, 1, 0.08, 1600);
 const planet = new Planet(scene), fx = new FX(scene, planet), sky = makeSky(scene);
 const hemi = new THREE.HemisphereLight('#b8c4d8', '#5a4a38', 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffd09a', 4.6); sun.castShadow = true;
@@ -46,18 +49,18 @@ gunScene.add(gunHemi, gunSun, gunFlash);
 const guns = gunModels(), gun = new THREE.Group(); gunScene.add(gun); gun.add(...Object.values(guns).map((x) => x.g));
 const mflash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex(), color: new THREE.Color('#ffb45a').multiplyScalar(6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); gun.add(mflash);
 
-const gfx = new Gfx(renderer, scene, cam, sun, sky); scene.environmentIntensity = 0.75; gunScene.environmentIntensity = 0.95; gfx.onQ = (q) => planet.density([0.38, 0.7, 1][q]);
+const gfx = new Gfx(renderer, scene, cam, sun, sky); scene.environmentIntensity = 0.75; gunScene.environmentIntensity = 0.95; gfx.onQ = (q) => planet.density([TOUCH ? 0.3 : 0.38, 0.7, 1][q]);
 const flames = new Flames(scene, gfx, planet);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }));
 // Silah ayrı bir hedefe çizilip üste bindirilir
-const gunRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); gfx.s.tGun.value = gunRT.texture;
+const gunRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: TOUCH ? 2 : 4 }); gfx.s.tGun.value = gunRT.texture;
 composer.addPass(new ShaderPass(gfx.compose));
 function render() {
   gfx.render(gunScene);
   renderer.setRenderTarget(gunRT); renderer.setClearColor(0, 0); renderer.clear(); gfx.s.uGun.value = gun.visible && G.mode !== 'title' ? 1 : 0; if (gfx.s.uGun.value) renderer.render(gunScene, gunCam); renderer.setRenderTarget(null);
   composer.render();
 }
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.7, 1.15); composer.addPass(bloomPass);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.7, 1.15); composer.addPass(bloomPass); if (TOUCH) { const f = bloomPass.setSize; bloomPass.setSize = (w, h) => f.call(bloomPass, w / 2, h / 2); }
 composer.addPass(new OutputPass());
 const post = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uHurt: { value: 0 }, uKick: { value: 0 }, uLow: { value: 0 }, uTime: uniforms.uTime },
@@ -72,7 +75,9 @@ const post = new ShaderPass({
       col = mix(col, vec3(.55,.03,.02), v * .75);
       gl_FragColor = vec4(col, 1.); }` });
 composer.addPass(post); post.uniforms.uTime = uniforms.uTime;
-let ratio = Math.min(devicePixelRatio, 2);
+// Telefon: kısa kenar en çok 720 piksel çizilir, gerekirse 430'a kadar iner
+const edge = () => Math.min(innerWidth, innerHeight) || 390, RMIN = TOUCH ? Math.min(devicePixelRatio, 430 / edge()) : 0.6;
+let ratio = Math.min(devicePixelRatio, TOUCH ? 720 / edge() : 2);
 function resize() {
   const w = innerWidth || 1280, h = innerHeight || 720;
   renderer.setPixelRatio(ratio); renderer.setSize(w, h); composer.setPixelRatio(ratio); composer.setSize(w, h); gunRT.setSize(w * ratio, h * ratio); gfx.size(Math.round(w * ratio), Math.round(h * ratio));
@@ -80,9 +85,9 @@ function resize() {
 }
 // Görüntü kalitesi: güçlü ekran kartında en yüksek, zayıfta kendiliğinden düşer
 const gpu = (() => { try { const c = renderer.getContext(), x = c.getExtension('WEBGL_debug_renderer_info'); return String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); } catch { return ''; } })();
-let qual = store.get('quality', -1); const autoQ = /RTX|GTX [12]\d{3}|Radeon RX|Arc|Apple M/i.test(gpu) ? 2 : /Intel|SwiftShader|llvmpipe|Basic/i.test(gpu) ? 0 : 1;
+let qual = store.get('quality', -1); const autoQ = TOUCH ? 0 : /RTX|GTX [12]\d{3}|Radeon RX|Arc|Apple M/i.test(gpu) ? 2 : /Intel|SwiftShader|llvmpipe|Basic/i.test(gpu) ? 0 : 1;
 function setQuality(q, save) { if (save) store.set('quality', q); qual = q; gfx.quality(q < 0 ? autoQ : q); }
-setQuality(qual); addEventListener('resize', resize); resize();
+setQuality(qual); addEventListener('resize', resize); resize(); if (TOUCH) addEventListener('orientationchange', () => setTimeout(resize, 350));
 
 /* ---------- Oyun durumu ---------- */
 const opt = { sens: store.get('sens', 1), vol: store.get('vol', 0.7) }; mix.volume = opt.vol;
@@ -152,7 +157,7 @@ function difficulty() {
 }
 const fogBase = new THREE.Color('#38207c'), sunBase = new THREE.Color('#ffc890');
 const time = { freeze: 0, slow: 1, slowT: 0 };
-const feel = { trauma: 0, kick: 0, kv: 0, gz: 0, gzv: 0, gr: 0, grv: 0, dip: 0, dipv: 0, swx: 0, swy: 0, bob: 0, fov: 82, hurt: 0, punch: 0, drum: 0, drumT: 0, pump: 0, roll: 0, flashT: 0, swap: 0 };
+const feel = { trauma: 0, kick: 0, kv: 0, gz: 0, gzv: 0, gr: 0, grv: 0, dip: 0, dipv: 0, swx: 0, swy: 0, bob: 0, fov: FOV, hurt: 0, punch: 0, drum: 0, drumT: 0, pump: 0, roll: 0, flashT: 0, swap: 0 };
 G.shake = (k) => { feel.trauma = Math.min(1, feel.trauma + k); };
 let lastFz = -9;
 // Vuruş donması saniyede en çok ~3 kez: yoksa toplu ölümlerde oyun takılmış gibi ağır çekime giriyordu
@@ -162,10 +167,11 @@ const freeze = (s, must) => { const n = uniforms.uTime.value; if (!must && n - l
 const keys = {}; let tap = false, mouseL = false, mouseR = false, locked = false, drag = false, cardSel = -1, cardT = 0;
 const look = (dx, dy) => {
   if (G.mode !== 'play') return;
-  const k = 0.0021 * opt.sens * (cam.fov / 82); p.fwd.applyAxisAngle(p.dir, -dx * k); p.pitch = clamp(p.pitch - dy * k, -1.5, 1.5);
+  const k = 0.0021 * opt.sens * (cam.fov / FOV) * (TOUCH ? 2.9 * (1 - 0.45 * help.k) : 1); help.t = 0.25; p.fwd.applyAxisAngle(p.dir, -dx * k); p.pitch = clamp(p.pitch - dy * k, -1.5, 1.5);
   feel.swx = clamp(feel.swx - dx * 0.0006, -0.07, 0.07); feel.swy = clamp(feel.swy + dy * 0.0006, -0.06, 0.06);
 };
 async function lock() {
+  if (TOUCH) return wide();
   try { await renderer.domElement.requestPointerLock({ unadjustedMovement: true }); } catch { try { await renderer.domElement.requestPointerLock(); } catch { drag = true; } }
 }
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = !!document.pointerLockElement; if (locked) drag = false; if (locked && G.mode !== 'play' && G.mode !== 'card') document.exitPointerLock(); else if (was && !locked && G.mode === 'play') pause(); cursor(); });
@@ -176,8 +182,9 @@ function cursor(dx = 0, dy = 0) {
   const el = on ? document.elementFromPoint(vc.x, vc.y)?.closest('button') || null : null; if (el === vc.el) return; vc.el?.classList.remove('hv'); vc.el = el; el?.classList.add('hv'); if (!on) return;
   const i = el?.classList.contains('card') ? [...$('cards').querySelectorAll('.card')].indexOf(el) : -1; if (i !== cardSel) { cardSel = i; if (i >= 0) S.card(); markCard(); }
 }
-addEventListener('mousemove', (e) => { if (locked && G.mode === 'card') cursor(e.movementX, e.movementY); else if (locked || drag) look(e.movementX, e.movementY); });
+addEventListener('mousemove', (e) => { if (TOUCH) return; if (locked && G.mode === 'card') cursor(e.movementX, e.movementY); else if (locked || drag) look(e.movementX, e.movementY); });
 addEventListener('mousedown', (e) => {
+  if (TOUCH) return;
   if (locked && G.mode === 'card') { if (e.button === 0) { cursor(); const b = vc.el; if (b) b.click(); } return; }
   if (e.target.closest?.('button,input,.card')) return;
   if (G.mode !== 'play') return;
@@ -207,6 +214,38 @@ addEventListener('keydown', (e) => {
   if (e.code === 'ShiftLeft') dash(); if (e.code === 'KeyQ') nova(); if (e.code === 'KeyC' && !p.ground && !p.slam) { p.slam = true; p.vh = -34; S.dash(); }
 });
 
+/* ---------- Telefon ---------- */
+const help = { on: store.get('help', 1), k: 0, t: 0 }, V1 = V(), V2 = V();
+// Dokununca tam ekran ve yatay (Android). iPhone'da tarayıcı buna izin vermez, ana ekrana eklenince zaten tam ekran açılır
+async function wide() { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* izin yok */ } }
+const slam = () => { if (!p.ground && !p.slam) { p.slam = true; p.vh = -34; S.dash(); } };
+const touch = TOUCH ? makeTouch({ G, look, art: (n) => art(n), wake: () => sleep(false), act: {
+  fire(v) { mouseL = v; if (v) tap = true; }, drop() { mouseL = mouseR = tap = false; keys.Space = false; touch?.aimOn(false); },
+  // Nişan düğmesi aç/kapa çalışır. Kafa Topu basılı tutunca çeker, tırpan basınca fırlar
+  aim(v) { const w = W(); if (w.melee || w.head) mouseR = v; else if (v) mouseR = !mouseR; touch.aimOn(mouseR); },
+  jumpHold(v) { keys.Space = v; }, jump() { p.jumpBuf = 0.13; }, atil: () => dash(), cakil: slam, doldur: () => reload(), silah() { mouseR = false; touch.aimOn(false); swap(1 - G.w); }, mola: () => pause(),
+  nova: () => nova(), gir() { if (G.shopOn && booth.near()) enterShop(); }, git() { if (G.shopOn && booth.st === 'open' && booth.t > 1) leaveShop(); },
+} }) : null;
+function touchUI() {
+  const w = W(), open = G.shopOn && booth.st === 'open' && booth.t > 1;
+  touch.sync({ alt: w.melee ? 'firlat' : w.head ? 'cek' : ZOOM[G.slots[G.w]] ? 'nisan' : '', air: !p.ground && p.h > 0.9 && !p.slam, dashes: p.dashes, other: G.slots[1 - G.w], reload: !w.melee && G.ammo[G.w] < magOf() && G.rel <= 0, nova: G.ready && !G.nova, shop: open ? (booth.near() ? 'near' : 'far') : '' });
+}
+// Nişan yardımı: nişangâh bir kafaya yaklaşınca bakış yavaşlar, parmak çalışırken kafaya hafifçe çekilir
+function assist(dt) {
+  help.k = 0; help.t -= dt; const w = W(); if (!help.on || G.mode !== 'play' || G.nova || w.melee || w.lob) return; const f = aim(V1); let b = null, m = Math.cos(0.12);
+  for (const e of en.list) { if (!alive(e) || !e.head) continue; const d = V2.copy(e.hw).sub(cam.position), L = d.length(); if (L > 34 || L < 1.2) continue; const k = d.dot(f) / L; if (k > m) { m = k; b = e; } }
+  if (!b) return; const a = Math.acos(Math.min(1, m)); help.k = 1 - a / 0.12; if (help.t <= 0 && !mouseL) return;
+  const d = V2.copy(b.hw).sub(cam.position), x = d.dot(rgt), z = d.dot(p.fwd), y = d.dot(p.dir), s = Math.min(1, (0.55 * dt) / Math.max(a, 1e-3)) * 0.8;
+  p.fwd.applyAxisAngle(p.dir, -Math.atan2(x, z) * s); p.pitch = clamp(p.pitch + (Math.atan2(y, Math.hypot(x, z)) - p.pitch - feel.kick) * s, -1.5, 1.5);
+}
+if (TOUCH) {
+  $('fsb').hidden = !document.fullscreenEnabled; $('sensT').textContent = 'Bakış hızı'; $('helpL').hidden = false; $('help').checked = !!help.on; $('help').onchange = (e) => { help.on = +e.target.checked; store.set('help', help.on); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'play' || G.mode === 'card') pause(); sleep(true); } }); addEventListener('pointerup', () => sleep(false));
+  matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && G.mode === 'play') pause(); });
+  // Arka planda ekran kartı belleği geri alınırsa küçültülmüş dokular yeniden yüklenemez, sayfa baştan açılır
+  renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
+}
+
 /* ---------- HUD ---------- */
 const last = {}; const set = (id, v, f) => { if (last[id] !== v) { last[id] = v; f ? f($(id), v) : ($(id).textContent = v); } };
 const pulses = new Map(), pulse = (el, c) => pulses.set(el, c);
@@ -225,7 +264,7 @@ function hud(force) {
   set('clock', G.shopOn || G.range || (G.stage % 4 === 3 && !G.night) ? '' : left > 0 ? `Geceye <b>${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</b>` : '<b>Gece</b> sürü azgın', (el, x) => { el.innerHTML = x; el.className = 'o' + (left < 20 ? ' hot' : ''); });
   set('plots', boss || G.ready || G.shopOn || G.range ? '' : world.plots.map((q) => (q.done || '') + q.seeds.join() + (q === G.goalP ? '*' : '')).join('|'), (el, x) => { el.innerHTML = x && world.plots.map((q) => `<div class="${q.done ? 'ok' : ''} ${q === G.goalP ? 'now' : ''}">${ico('saksi')}<p>${[0, 1, 2].map((i) => `<i style="${q.seeds[i] ? `background:${PLANTS[q.seeds[i]]?.col || '#e8d8ff'}` : ''}"></i>`).join('')}</p></div>`).join(''); });
   const c = world.ch; set('chal', c ? `${c.c.text(c.need)}|${c.c.id === 'safe' ? '' : `${c.n}/${c.need}`}|${Math.ceil(c.t)}` : '', (el, x) => { const [a, b, t] = x.split('|'); el.innerHTML = x ? `<b>${a}</b> <em>${b}</em> <i>${t} sn</i>` : ''; el.hidden = !x; });
-  set('use', G.shopOn && booth.near() ? '<kbd>E</kbd>Alışveriş yap<i></i><kbd>Q</kbd>Yola çık' : '', (el, x) => { el.innerHTML = x; el.hidden = !x; });
+  set('use', !TOUCH && G.shopOn && booth.near() ? '<kbd>E</kbd>Alışveriş yap<i></i><kbd>Q</kbd>Yola çık' : '', (el, x) => { el.innerHTML = x; el.hidden = !x; });
   set('dash', p.dashes + '/' + G.stats.dashes, (el) => (el.innerHTML = Array.from({ length: G.stats.dashes }, (_, i) => `<i class="${i < p.dashes ? 'on' : ''}"></i>`).join('')));
   set('akce', Math.floor(G.akce || 0), (el, x) => { el.innerHTML = `${ico('akce')} ${x}`; });
   set('combo', G.combo > 1 ? 'x' + G.combo : '', (el, x) => { el.textContent = x; if (x) pulse(el, 'pop'); });
@@ -236,8 +275,8 @@ function goal() {
   const K = G.king && G.king.st !== 'dead' ? G.king : null, kral = G.stage % 4 === 3, open = world.open(), all = world.plots.length, q = (G.goalP = K || G.ready || G.nova || G.shopOn || G.range ? null : world.nearestPlot(p.dir) || null); G.goalDir = K ? K.dir : q ? q.dir : null;
   if (G.nova) return { k: 'Gezegen patlıyor', hint: '' };
   if (G.range) return { k: 'Atış alanı', hint: 'Burada can gitmez, süre işlemez' };
-  if (G.shopOn) { G.goalDir = booth.dir; const n = booth.near(); return booth.st !== 'open' ? { k: 'Yukarı bak!', hint: 'Pazar iniyor' } : { k: n ? '' : 'Pazar kuruldu', hint: n ? '' : `Çerçi ${Math.round(world.dist(booth.dir))} metre ileride. Uğramak istemezsen <kbd>Q</kbd> ile yola çık` }; }
-  if (G.ready) return { k: 'Gezegeni patlat', hint: '<kbd>Q</kbd> tuşuna bas, sıradaki dünyaya geç' };
+  if (G.shopOn) { G.goalDir = booth.dir; const n = booth.near(); return booth.st !== 'open' ? { k: 'Yukarı bak!', hint: 'Pazar iniyor' } : { k: n ? '' : 'Pazar kuruldu', hint: n ? '' : `Çerçi ${Math.round(world.dist(booth.dir))} metre ileride${say('. Uğramak istemezsen <kbd>Q</kbd> ile yola çık', '')}` }; }
+  if (G.ready) return { k: 'Gezegeni patlat', hint: say('<kbd>Q</kbd> tuşuna bas, sıradaki dünyaya geç', 'Düğmeye bas, sıradaki dünyaya geç') };
   if (K) return { k: BOSS[K.type], hint: K.hat > 0 ? (kral ? 'Kafasına ateş et, önce tacını düşür' : 'Kafasına ateş et, önce miğferini düşür') : 'Kafası açıkta! Ateş halkası gelince zıpla' };
   if (kral) return { k: 'Kral uyanıyor', hint: open.length ? `${Math.ceil(G.kingIn)} saniyen var. Saksı doldur, güç topla` : 'Hazırlan, kafasına nişan al' };
   if (G.bossType) return { k: 'Bekçi geliyor', hint: 'Onu yenince bu dünya biter. Şarjörünü doldur' };
@@ -389,7 +428,7 @@ function novaStep(dt) {
 /* ---------- Silah ---------- */
 let shooting = false; G.shooting = () => shooting || !!G.flyOwn; function needXp() { return Math.round((6 + G.wl * 4 + G.wl * G.wl * 0.6) * 1.75 * (1 + Math.min(G.stage, 4) * 0.25) * (tal('torba') ? 1.3 : 1)); }
 function swap(i) { if (i === G.w || !G.slots[i]) return; G.w = i; G.rel = 0; G.cd = Math.max(G.cd, 0.2); G.heat = 0; G.fresh = false; if (cur('duduk')) G.pipe = 3; feel.swap = 1; S.loaded(); canTip(); }
-const canTip = () => { if (W().melee && !G.throwTip) { G.throwTip = true; G.toast('Tırpan', 'Sağ tık: fırlat. Biçip eline döner'); } if (W().head && !G.canTip) { G.canTip = true; G.toast('Kafa Topu', 'Sağ tıkı basılı tut: kafayı söküp çek. Sol tık: fırlat'); } };
+const canTip = () => { if (W().melee && !G.throwTip) { G.throwTip = true; G.toast('Tırpan', say('Sağ tık: fırlat. Biçip eline döner', 'Ok düğmesi fırlatır. Biçip eline döner')); } if (W().head && !G.canTip) { G.canTip = true; G.toast('Kafa Topu', say('Sağ tıkı basılı tut: kafayı söküp çek. Sol tık: fırlat', 'Çekme düğmesini basılı tut: kafayı söküp çek. Ateş: fırlat')); } };
 function reload() { if (G.rel > 0 || G.ammo[G.w] >= magOf()) return; G.rel = W().reload / G.stats.reload; S.reload(); }
 const fwd = V(), rgt = V(), mv = V(), tmp = V();
 function basis() { rgt.crossVectors(p.fwd, p.dir).normalize(); fwd.copy(p.fwd).multiplyScalar(Math.cos(p.pitch)).addScaledVector(p.dir, Math.sin(p.pitch)); }
@@ -568,7 +607,7 @@ const heads = {}; function shootHeads() {
 function show(title, items, kind) {
   G.mode = 'card'; $('banner').className = ''; cardT = 0; cardSel = -1; mouseL = mouseR = false; vc.el = null; hand = items; handKind = kind; S.level(); $('pick').classList.remove('usta'); $('ptitle').textContent = title;
   $('cards').innerHTML = items.map((c, i) => `<div class="cw"><button class="card ${c.cls || ''}" style="--i:${i}"><kbd>${i + 1}</kbd><span class="ic">${art(c.icon)}</span><b>${c.name}</b><span class="you">${c.text}</span>${c.pips ? `<span class="pips">${c.pips}</span>` : ''}${c.hint ? `<small>${c.hint}</small>` : ''}</button>${c.id && kind === 'level' && G.bans > 0 ? `<button class="ban" data-x="${i}" title="Bu turda bir daha çıkmaz">${ico('at')} At</button>` : ''}</div>`).join('');
-  $('banN').textContent = kind === 'level' && G.bans > 0 && items.some((c) => c.id) ? `İstemediğin kartı turdan at (X). Kalan hak: ${G.bans}` : ''; $('cards').querySelectorAll('.ban').forEach((b) => (b.onclick = () => ban(+b.dataset.x)));
+  $('banN').textContent = kind === 'level' && G.bans > 0 && items.some((c) => c.id) ? `İstemediğin kartı turdan at${say(' (X)', '')}. Kalan hak: ${G.bans}` : ''; $('cards').querySelectorAll('.ban').forEach((b) => (b.onclick = () => ban(+b.dataset.x)));
   const own = CARDS.filter((c) => G.taken[c.id]); $('own').innerHTML = kind === 'world' || kind === 'graft' ? '' : Array.from({ length: slotN() }, (_, i) => `<i>${own[i] ? ico(own[i].icon) + `<small>${G.taken[own[i].id]}</small>` : ''}</i>`).join('') + EVOS.filter((e) => G.taken[e.id]).map((e) => `<i class="ev">${ico(e.icon)}</i>`).join('') + (kind === 'level' ? G.slots.flatMap((k) => PERKS[k].filter((x) => G.perk[k]?.[x.id]).map((x) => `<i class="gn" title="${x.name}">${ico(x.icon)}<small>${G.perk[k][x.id]}</small></i>`)).join('') : '');
   $('rr').hidden = kind !== 'level' || !G.rerolls; $('rr').textContent = `Yenile (R) · ${G.rerolls}`;
   [...$('cards').querySelectorAll('.card')].forEach((el, i) => { el.onclick = () => cardT > 0.5 && choose(i); el.onpointermove = el.onmouseenter = () => { if (cardSel !== i) { cardSel = i; S.card(); markCard(); } }; el.onmouseleave = () => { cardSel = -1; markCard(); }; }); markCard(); $('pick').hidden = false; cursor();
@@ -676,7 +715,7 @@ function end(win) {
   G.mode = win ? 'win' : 'over'; mouseR = false; if (!win) G.run.bonus += Math.floor((G.akce || 0) / 10); const pts = G.daily ? score() : 0, dk = G.daily?.key, was = dk && meta.days[dk]?.best; if (dk) { const d = (meta.days[dk] ||= { best: 0, n: 0 }); d.n++; d.best = Math.max(d.best, pts); }
   const best = Math.max(store.get('best', 0), G.hs), wNo = win ? G.stage : G.stage + 1; store.set('best', best); const open = world.open();
   $('etitle').textContent = win ? 'HASAT SENİN' : 'TARLA SENİ YUTTU'; $('go').textContent = win && !G.daily ? 'Devam et' : 'Tekrar dene'; $('why').textContent = win ? '' : G.killer || ''; $('why').hidden = win || !G.killer;
-  $('close').textContent = win && G.daily ? 'Günün Gezegeni bitti' : win ? (meta.maxDark < 5 ? 'Yeni bir Karanlık seviyesi açıldı' : '') : G.king ? `${BOSS[G.king.type]} için ${Math.max(0, G.king.hat) + G.king.headHp} isabet kalmıştı` : G.ready ? 'Gezegeni patlatman kalmıştı, Q yeterdi' : G.stage % 4 === 3 ? 'Kral henüz uyanmamıştı' : open.length ? `Bu dünyayı bitirmene ${open.length} saksı ve bekçi kalmıştı` : 'Saksılar tamamdı, yalnızca bekçi kalmıştı';
+  $('close').textContent = win && G.daily ? 'Günün Gezegeni bitti' : win ? (meta.maxDark < 5 ? 'Yeni bir Karanlık seviyesi açıldı' : '') : G.king ? `${BOSS[G.king.type]} için ${Math.max(0, G.king.hat) + G.king.headHp} isabet kalmıştı` : G.ready ? 'Gezegeni patlatman kalmıştı' + say(', Q yeterdi', '') : G.stage % 4 === 3 ? 'Kral henüz uyanmamıştı' : open.length ? `Bu dünyayı bitirmene ${open.length} saksı ve bekçi kalmıştı` : 'Saksılar tamamdı, yalnızca bekçi kalmıştı';
   $('tip').textContent = win ? (G.daily ? 'Yarın yeni bir gezegen gelecek. Bugün puanını daha da yükseltebilirsin.' : 'Dünyalar artık durmadan sertleşir. Ne kadar gidebilirsin?') : !G.run.fed ? 'Kafayı vurmak yetmez, saksının sarı çemberine düşmeli. Halka sarıya dönünce ateş et.' : G.king ? 'Kafasındaki zırh düşünce açık verir. Ateş halkası gelince zıpla.' : G.night ? 'Gece çökünce sürü azar. Haritadaki saksılara vakit kaybetmeden koş.' : zor() ? 'Zor modda yalnızca üçleme kalp verir: saksıya aynı türden üç kafa düşür.' : 'Dolan her saksı bir kalp verir. Canın azaldıysa en yakın saksıyı bitir.'; $('hud').hidden = true;
   const r = settle(G.run, tal('kum') ? 0.75 : 1), mm = Math.floor(G.t / 60), ss = String(Math.floor(G.t % 60)).padStart(2, '0');
   $('estats').innerHTML = [['Süre', `${mm}:${ss}`], ['Dünya', wNo], ['Kopan kafa', G.hs], ['Dolan saksı', G.run.plots], ...(G.daily ? [['Puan', pts]] : [])].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
@@ -726,7 +765,7 @@ let dashId = 0;
 function dash() {
   if (p.dashes <= 0 || p.dash > 0) return; if (G.stats.quick) { G.ammo[G.w] = Math.min(magOf(), G.ammo[G.w] + Math.ceil(magOf() * (G.stats.quick > 1 ? 1 : 0.5))); G.rel = 0; } p.dashes--; p.dash = 0.17; p.dashOn = true; dashId++; basis(); wish(); if (mv.lengthSq() < 0.1) mv.copy(p.fwd); p.dashV.copy(mv).normalize().multiplyScalar(27); feel.fov += 9; S.dash();
 }
-function wish() { const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); mv.set(0, 0, 0).addScaledVector(p.fwd, f).addScaledVector(rgt, s); if (mv.lengthSq() > 1) mv.normalize(); return s; }
+function wish() { if (touch) { mv.set(0, 0, 0).addScaledVector(p.fwd, touch.pad.y).addScaledVector(rgt, touch.pad.x); return touch.pad.x; } const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); mv.set(0, 0, 0).addScaledVector(p.fwd, f).addScaledVector(rgt, s); if (mv.lengthSq() > 1) mv.normalize(); return s; }
 function player(dt) {
   basis(); const side = wish(), lit = planet.bloomAt(p.dir) > 0.5, sp = 8.2 * G.stats.move * (lit ? 1.15 : 1) * (1 - 0.35 * (feel.ads || 0));
   mv.multiplyScalar(sp); const acc = p.ground ? (G.biome.ice ? 2.4 : 13) : 4.5; p.v.lerp(mv, 1 - Math.exp(-acc * dt));
@@ -827,7 +866,7 @@ function camera(dt) {
   cam.position.copy(p.dir).multiplyScalar(planet.surf(p.dir) + p.h + 1.95 + bobY + feel.dip * 0.35 - (G.mode === 'dying' || G.mode === 'over' ? 1.2 : 0));
   const pit = clamp(p.pitch + feel.kick, -1.54, 1.54); bz.copy(p.fwd).multiplyScalar(-Math.cos(pit)).addScaledVector(p.dir, -Math.sin(pit)); bx.crossVectors(p.fwd, p.dir).normalize(); by.crossVectors(bz, bx);
   cam.quaternion.setFromRotationMatrix(mat.makeBasis(bx, by, bz)).multiply(qa.setFromEuler(eul.set(sh * 0.05 * Math.sin(T * 61), sh * 0.05 * Math.sin(T * 53 + 2), feel.roll + sh * 0.07 * Math.sin(T * 47 + 4) + (G.mode === 'dying' || G.mode === 'over' ? 0.3 : 0))));
-  feel.fov = damp(feel.fov, 82 + (feel.v > 9 ? 3 : 0), 11, dt); const zid = G.slots?.[G.w], z = ZOOM[zid], want = z && mouseR && G.mode === 'play' && G.rel <= 0 && p.dash <= 0 && feel.swap < 0.3 && !G.nova ? 1 : 0; feel.ads = damp(feel.ads || 0, want, want ? 15 : 19, dt); if (feel.ads < 0.004) feel.ads = 0; const A = feel.ads, sc = zid === 'rail' ? smooth(0.55, 0.9, A) : 0; if (z) feel.zf = z; cam.fov = lerp(feel.fov, feel.zf || 82, A) - feel.punch * 2.2 * (1 - A * 0.6); cam.updateProjectionMatrix(); $('cross').classList.toggle('ads', A > 0.5); $('scope').style.opacity = sc;
+  feel.fov = damp(feel.fov, FOV + (feel.v > 9 ? 3 : 0), 11, dt); const zid = G.slots?.[G.w], z = ZOOM[zid], want = z && mouseR && G.mode === 'play' && G.rel <= 0 && p.dash <= 0 && feel.swap < 0.3 && !G.nova ? 1 : 0; feel.ads = damp(feel.ads || 0, want, want ? 15 : 19, dt); if (feel.ads < 0.004) feel.ads = 0; const A = feel.ads, sc = zid === 'rail' ? smooth(0.55, 0.9, A) : 0; if (z) feel.zf = z; cam.fov = lerp(feel.fov, (feel.zf || 82) * (FOV / 82), A) - feel.punch * 2.2 * (1 - A * 0.6); cam.updateProjectionMatrix(); $('cross').classList.toggle('ads', A > 0.5); $('scope').style.opacity = sc;
   { const on = shopUp(); menuK = clamp(menuK + (on ? dt : -dt) * 2.6); if (menuK > 0 && booth.st) { const k = menuK * menuK * (3 - 2 * menuK); cam.fov = lerp(cam.fov, 50, k); booth.view(cam.aspect, 50, sP, sQ); cam.position.lerp(sP, k); cam.quaternion.slerp(sQ, k); cam.updateProjectionMatrix(); } else if (!booth.st) menuK = 0; G.camP = menuK > 0.5 ? cam.position : null; }
   // Silah
   const rel = G.rel > 0 ? Math.sin(clamp(1 - G.rel / (W().reload / G.stats.reload)) * Math.PI) : 0, bb = (feel.v || 0) / 9;
@@ -906,20 +945,20 @@ function tick(real) {
   uniforms.uTime.value += real; cardT += real;
   if (time.slowT > 0) { time.slowT -= real; if (time.slowT <= 0) time.slow = 1; }
   let dt = real * time.slow; if (time.freeze > 0) { time.freeze -= real; dt *= 0.04; }
-  const run = G.mode === 'play' || G.mode === 'dying'; // ölüm ekranında dünya donar
+  if (touch) { assist(dt); touchUI(); } const run = G.mode === 'play' || G.mode === 'dying'; // ölüm ekranında dünya donar
   if (run) update(dt); if (G.mode === 'dying') { G.deadT -= real; if (G.deadT <= 0) end(false); }
   planet.update(run || G.mode === 'title' || G.mode === 'win' ? Math.max(dt, G.nova ? real * 0.6 : 0) : 0);
   camera(real); ambience(real); en.cam.copy(cam.position); planet.cull(cam.position); booth.update(run ? dt : shopUp() ? real : 0, shopUp()); en.draw(); post.uniforms.uHurt.value = feel.hurt; post.uniforms.uKick.value = feel.punch; post.uniforms.uLow.value = G.hp === 1 && G.mode === 'play' ? 1 : 0;
-  const on = G.mode === 'play' || G.mode === 'dying' || G.mode === 'card' || G.mode === 'pause'; $('fsb').hidden = G.mode === 'play' || G.mode === 'dying' || shopUp(); bubble(); if (on) { hud(); overlay(real); } flushPulses();
+  const on = G.mode === 'play' || G.mode === 'dying' || G.mode === 'card' || G.mode === 'pause'; $('fsb').hidden = (TOUCH && (!document.fullscreenEnabled || G.mode === 'card')) || G.mode === 'play' || G.mode === 'dying' || shopUp(); bubble(); if (on) { hud(); overlay(real); } flushPulses();
 }
 let prev = performance.now(), slowFrames = 0, avg = 14;
 function frame(now) {
   requestAnimationFrame(frame); const ms = now - prev; prev = now; if (window.__hold) return;
   tick(Math.min(0.05, ms / 1000)); render();
   // 55 FPS altında kalırsa önce kalite (Otomatik ise), sonra çözünürlük iner
-  if (ms < 200 && G.mode === 'play') { avg += (ms - avg) * 0.03; if (avg > 18.2) { if (++slowFrames > 120) { slowFrames = 0; avg = 14; if (gfx.q > 0 && qual < 0) gfx.quality(gfx.q - 1); else if (ratio > 0.62) { ratio = Math.max(0.6, ratio * 0.88); resize(); } } } else slowFrames = Math.max(0, slowFrames - 1); }
+  if (ms < 200 && G.mode === 'play') { avg += (ms - avg) * 0.03; if (avg > (TOUCH ? 21 : 18.2)) { if (++slowFrames > 120) { slowFrames = 0; avg = 14; if (gfx.q > 0 && qual < 0) gfx.quality(gfx.q - 1); else if (ratio > RMIN + 0.02) { ratio = Math.max(RMIN, ratio * 0.88); resize(); } } } else slowFrames = Math.max(0, slowFrames - 1); }
 }
-shootGuns(); shootHeads(); $('gpuw').hidden = !/Intel|SwiftShader|Basic Render/i.test(gpu) || /Arc/i.test(gpu); toTitle();
+shootGuns(); shootHeads(); $('gpuw').hidden = TOUCH || !/Intel|SwiftShader|Basic Render/i.test(gpu) || /Arc/i.test(gpu); toTitle();
 // Bütün malzemeleri açılışta bir kez çiz: yoksa ilk patlamada, ilk yıldırımda ekran kartı derleme için duraklıyor
 { for (const k in pool) renderer.initTexture(pool[k]); const warm = new THREE.Group(); warm.position.y = -900; for (const k in WM) warm.add(WM[k]()); scene.add(warm); for (const k in en.mesh) en.mesh[k].count = 1;
   const off = []; for (const s of [scene, gunScene]) s.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); const m0 = G.mode; G.mode = 'play'; tick(0.001); for (const o of off) o.visible = true; render(); G.mode = m0; for (const o of off) o.visible = false; scene.remove(warm); document.getElementById('load').remove(); }

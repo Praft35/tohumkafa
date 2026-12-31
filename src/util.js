@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
 
+// Dokunmatik cihaz: telefon arayüzü, hafif grafik ve küçük dokular buradan açılır. ?dokun=1 ya da ?dokun=0 ile zorlanır
+export const TOUCH = (() => { const q = new URLSearchParams(location.search).get('dokun'); return q !== null ? q !== '0' : navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches; })();
+export const say = (pc, tel) => (TOUCH ? tel : pc);
+
 export const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 // Aynı anahtar aynı sonucu verir: Günün Gezegeni herkese aynı kartları böyle dağıtır
 export function withSeed(key, fn) {

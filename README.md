@@ -20,11 +20,20 @@ Küçük gezegenlerde geçen, tarayıcıda çalışan 3D bir hayatta kalma nişa
 | E | Pazarda alışveriş yap |
 | F | Tam ekran |
 
+## Telefonda oyna
+
+Oyun dokunmatik cihazı kendisi tanır: sol başparmak koşturur, sağ başparmak baktırır, düğmeler sağ alttadır. Telefon yatay tutulur.
+
+1. GitHub'da Settings, Pages bölümünden dalı seçip yayını aç. Oyun `https://praft35.github.io/tohumkafa/` adresinde açılır.
+2. iPhone'da adresi Safari ile aç, Paylaş menüsünden Ana Ekrana Ekle'yi seç. Android'de Chrome menüsünden Uygulamayı yükle.
+
+İlk açılışta yaklaşık 21 MB iner, sonra internetsiz de açılır. Bilgisayarda telefon arayüzünü görmek için adresin sonuna `?dokun=1` ekle.
+
 ## Geliştir
 
 ```
 npm install
-node build.mjs          # tohumkafa.html dosyasını üretir
+node build.mjs          # tohumkafa.html, index.html ve sw.js üretir
 node build.mjs serve    # http://localhost:5178
 ```
 

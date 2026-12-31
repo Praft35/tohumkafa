@@ -21,6 +21,8 @@ export function initAudio() {
   nextT = ac.currentTime + 0.1;
   setInterval(schedule, 60);
 }
+// Telefon arka plana düşünce ses durur, dokununca döner
+export const sleep = (on) => { if (!ac) return; if (on) ac.suspend(); else if (ac.state !== 'running') ac.resume(); };
 export const setVolume = (v) => { mix.volume = v; if (master) master.gain.value = v; };
 
 function tone(f0, f1, dur, { type = 'sine', g = 0.3, at = 0, wet = 0, out = sfx, atk = 0.002, lp } = {}) {

@@ -1,21 +1,34 @@
 // Gerçek modeller: tek pakette geometri + doku. Paket html içinde base64 olarak durur, internet gerekmez.
 import * as THREE from 'three';
-import { uniforms, FLORA_VERT } from './util.js';
+import { uniforms, FLORA_VERT, TOUCH } from './util.js';
 
 let H, geoBuf; const bmp = {}, texs = {}, geos = {}, mats = new Map();
 export const pool = texs;
 
+// Bağlantıdan oynanan sürüm (index.html) paketi ayrı indirir, çubuk inen bayta göre dolar
+async function download(url, step) {
+  const r = await fetch(url); if (!r.ok) throw new Error('Paket inmedi: ' + r.status); const all = 20.6e6, parts = []; let n = 0;
+  for (const rd = r.body.getReader(); ; ) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; step(Math.min(1, n / all)); } return new Blob(parts).arrayBuffer();
+}
 export async function loadPack(step = () => {}) {
   const el = document.getElementById('pack'), b64 = el.textContent.trim(); el.remove();
-  let buf; try { buf = await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer(); } catch { buf = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer; }
+  let buf; if (!b64) buf = await download('assets/pack.bin?PACK_VERSION', (k) => step(k * 0.8)); else try { buf = await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer(); } catch { buf = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer; }
   const [n, gz] = new Uint32Array(buf, 0, 2); H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
   geoBuf = await new Response(new Blob([new Uint8Array(buf, 8 + n, gz)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const t0 = 8 + n + gz + ((4 - (gz % 4)) % 4), names = Object.keys(H.T); let k = 0;
-  await Promise.all(names.map(async (name) => { const [o, l] = H.T[name]; bmp[name] = await createImageBitmap(new Blob([new Uint8Array(buf, t0 + o, l)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); step(++k / names.length); }));
+  // Telefonda bütün dokular tam boy açılırsa (550 MB) sekme çöker: yarı boya iner ve dörder dörder açılır
+  if (TOUCH) { const q = [...names]; await Promise.all([0, 1, 2, 3].map(async () => { for (let name; (name = q.pop()); ) { const [o, l] = H.T[name]; bmp[name] = await small(new Blob([new Uint8Array(buf, t0 + o, l)], { type: 'image/webp' }), KEEP.test(name) ? 1 : 0.5); step(b64 ? ++k / names.length : 0.8 + (0.2 * ++k) / names.length); } })); return; }
+  await Promise.all(names.map(async (name) => { const [o, l] = H.T[name]; bmp[name] = await createImageBitmap(new Blob([new Uint8Array(buf, t0 + o, l)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); step(b64 ? ++k / names.length : 0.8 + (0.2 * ++k) / names.length); }));
+}
+const KEEP = /^(pistol|shotgun|smg|rail|melon|bowstock|torch)\.c$/; // elde duran silahların rengi net kalsın
+async function small(blob, k) {
+  const O = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }; let b; try { b = await createImageBitmap(blob, O); } catch { b = await createImageBitmap(blob); } if (k === 1 || b.width <= 256) return b;
+  const w = b.width * k, h = b.height * k; let s = null; try { s = await createImageBitmap(b, { ...O, resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }); } catch { /* eski Safari */ }
+  if (!s || s.width !== w) { s = document.createElement('canvas'); s.width = w; s.height = h; s.getContext('2d').drawImage(b, 0, 0, w, h); } b.close(); return s;
 }
 export function tex(name) {
   if (texs[name]) return texs[name]; if (!bmp[name]) return null;
-  const t = new THREE.Texture(bmp[name]); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (name.endsWith('.c')) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return (texs[name] = t);
+  const t = new THREE.Texture(bmp[name]); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = TOUCH ? 2 : 8; if (TOUCH) t.onUpdate = () => { t.onUpdate = null; bmp[name]?.close?.(); }; if (name.endsWith('.c')) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return (texs[name] = t);
 }
 export const info = (n) => H.G[n];
 export const raw = (n) => { const e = H.G[n]; return new Float32Array(geoBuf, e.p, e.n * 3); };

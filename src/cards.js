@@ -1,3 +1,4 @@
+import { say } from './util.js';
 // Kartlar oynanışı değiştirir, bedeli yoktur. st = oyuncu değerleri
 export const newStats = () => ({ rate: 1, dmg: 1, mag: 1, reload: 1, bloomR: 1, move: 1, jump: 1, chain: 0, explode: 0, rico: 0, bees: 0, turret: 0, dashes: 1, magnet: 1, pellets: 0,
   twin: 0, pull: 0, harvest: 0, hunter: 0, recycle: 0, frost: 0, thorn: 0, vamp: 0, slam: 0, jumps: 0, air: 0, storm: 0, queen: 0, snowball: 0, winter: 0, comet: 0,
@@ -12,7 +13,7 @@ export const CARDS = [
   { id: 'pull', icon: 'pull', name: 'Aç Kafa', max: 2, text: ['Uçan kafalar düşmanları peşinden sürükler', 'Çekim çok daha güçlü ve geniş'], f: lv('pull') },
   { id: 'air', icon: 'air', name: 'Havai Fişek', max: 2, text: ['Havada vurduğun kafa etrafına yıldırım saçar', 'Yıldırım iki kat düşmana gider'], f: lv('air') },
   { id: 'harvest', icon: 'harvest', name: 'Biçerdöver', max: 2, text: ['Atılırken içinden geçtiğin miğfersiz kafalar kopar', 'Miğferleri de söker, +1 atılma'], f: (s) => { s.harvest++; if (s.harvest > 1) s.dashes++; } },
-  { id: 'slam', icon: 'slam', name: 'Ağır Çakılış', max: 2, text: ['C ile yere çakılınca yakındaki kafalar kopar', 'Alan ikiye katlanır'], f: lv('slam') },
+  { id: 'slam', icon: 'slam', name: 'Ağır Çakılış', max: 2, text: [say('C ile', 'Havadan') + ' yere çakılınca yakındaki kafalar kopar', 'Alan ikiye katlanır'], f: lv('slam') },
   { id: 'wing', icon: 'wing', name: 'Kanatlı Tohum', max: 2, text: ['Havada bir kez daha zıplarsın', 'Bir zıplama daha'], f: lv('jumps') },
   { id: 'hunter', icon: 'hunter', name: 'Avcı Ritmi', max: 3, text: ['Iskalamadan yaptığın her headshot ateşi hızlandırır', 'Hızlanma ikiye katlanır', 'Iskalamadan yaptığın headshot\'ların verdiği hız üçe katlanır'], f: lv('hunter') },
   { id: 'recycle', icon: 'recycle', name: 'Geri Dönüşüm', max: 2, text: ['Headshot şarjöre 1 mermi geri koyar', '2 mermi geri koyar'], f: lv('recycle') },
@@ -55,11 +56,11 @@ export const WEAPONS = {
   smg: { name: 'BİÇER', icon: 'smg', mag: 32, rate: 0.085, dmg: 11, pellets: 1, spread: 0.028, reload: 1.3, push: 0.7, pow: 0.5, text: 'Çok hızlı. Kafa olduğu yere düşer.' },
   rail: { name: 'UZUNMENZİL', icon: 'rail', mag: 4, rate: 0.85, dmg: 130, pellets: 1, spread: 0, reload: 1.5, push: 6, pow: 1.75, pierce: 5, heavy: 1, text: 'Her şeyi deler. Tek atışta bir sıra kafa.' },
   melon: { name: 'GÜLLE', icon: 'melon', mag: 3, rate: 0.9, dmg: 130, pellets: 1, spread: 0, reload: 1.7, push: 0, pow: 1, lob: 1, heavy: 1, text: 'Patlayıcı. Kafaları havaya diker.' },
-  cannon: { name: 'KAFA TOPU', icon: 'cannon', mag: 5, rate: 0.5, dmg: 75, pellets: 1, spread: 0, reload: 1.3, push: 4, pow: 1, head: 1, lock: 1, text: 'Sağ tık kafayı söküp çeker, sol tık fırlatır. Çektiğin kafa saksıya girerse tohum olur.' },
-  scythe: { name: 'TIRPAN', icon: 'scythe', mag: 1, rate: 0.5, dmg: 90, pellets: 1, spread: 0, reload: 1, push: 6, pow: 1, melee: 1, reach: 4.2, cleave: 5, lock: 1, text: 'Yakından biçer, mermi istemez. Sağ tık fırlatır: önündekileri biçip eline döner.' },
+  cannon: { name: 'KAFA TOPU', icon: 'cannon', mag: 5, rate: 0.5, dmg: 75, pellets: 1, spread: 0, reload: 1.3, push: 4, pow: 1, head: 1, lock: 1, text: say('Sağ tık kafayı söküp çeker, sol tık fırlatır. ', 'Çekme düğmesi kafayı söker, ateş fırlatır. ') + 'Çektiğin kafa saksıya girerse tohum olur.' },
+  scythe: { name: 'TIRPAN', icon: 'scythe', mag: 1, rate: 0.5, dmg: 90, pellets: 1, spread: 0, reload: 1, push: 6, pow: 1, melee: 1, reach: 4.2, cleave: 5, lock: 1, text: 'Yakından biçer, mermi istemez. ' + say('Sağ tık', 'Ok düğmesi') + ' fırlatır: önündekileri biçip eline döner.' },
   bow: { name: 'ARBALET', icon: 'bow', mag: 4, rate: 0.7, dmg: 110, pellets: 1, spread: 0, reload: 1.35, push: 5, pow: 1, pin: 1, lock: 1, text: 'Kafayı ağaca ya da yere çiviler. Yanına düşman gelince patlar, tohumu yakındaki saksıya uçar.' },
   hose: { name: 'HORTUM', icon: 'hose', mag: 80, rate: 0.06, dmg: 3, pellets: 1, spread: 0, reload: 0.95, push: 1, pow: 1, hose: 1, lock: 1, text: 'Hasarı az, kafayı büyütür. Büyüyen kafa iki tohum sayılır. Ateş topunu söndürür.' },
-  flame: { name: 'ALEV MAKİNESİ', icon: 'flame', mag: 100, rate: 0.06, dmg: 5, pellets: 1, spread: 0, reload: 1.6, push: 1, pow: 0.7, flame: 1, range: 9, text: 'Yakındaki sürüyü tutuşturur, yanan kafa kopar. Kalkan durdurmaz, miğferi eritir. Sağ tık alevi uzatır.' },
+  flame: { name: 'ALEV MAKİNESİ', icon: 'flame', mag: 100, rate: 0.06, dmg: 5, pellets: 1, spread: 0, reload: 1.6, push: 1, pow: 0.7, flame: 1, range: 9, text: 'Yakındaki sürüyü tutuşturur, yanan kafa kopar. Kalkan durdurmaz, miğferi eritir. ' + say('Sağ tık', 'Nişan') + ' alevi uzatır.' },
 };
 
 export const BIOMES = [
@@ -105,7 +106,7 @@ export const RULES = {
 // Kart ilk alındığında iki seviye birden gelir: o anda gösterilen tam yazı
 export const FIRST = {
   chain: 'Headshot yakındaki 2 düşmana yıldırım sıçratır', explode: 'Kafalar düştüğü yerde güçlü patlar', rico: 'Headshot mermisi uzaktaki 1 kafaya da seker', twin: '%30 ihtimalle ikinci bir kafa en yakın saksıya uçar',
-  pull: 'Uçan kafalar geniş bir alandaki düşmanları peşinden sürükler', air: 'Havada vurduğun kafa etrafına bol yıldırım saçar', harvest: 'Atılırken içinden geçtiğin kafalar kopar, miğferliler dahil. +1 atılma', slam: 'C ile yere çakılınca geniş bir alandaki kafalar kopar',
+  pull: 'Uçan kafalar geniş bir alandaki düşmanları peşinden sürükler', air: 'Havada vurduğun kafa etrafına bol yıldırım saçar', harvest: 'Atılırken içinden geçtiğin kafalar kopar, miğferliler dahil. +1 atılma', slam: say('C ile', 'Havadan') + ' yere çakılınca geniş bir alandaki kafalar kopar',
   wing: 'Havada iki kez daha zıplarsın', hunter: 'Iskalamadan yaptığın her headshot ateşini epey hızlandırır', recycle: 'Headshot şarjöre 2 mermi geri koyar', frost: 'Çiçekli zemin düşmanları neredeyse dondurur', thorn: 'Çiçekli zemin düşmanlara iyi hasar verir', bees: 'Senin için savaşan 2 arı',
   turret: 'Düşen kafalar sık sık ateş eden korkuluk olur', vamp: 'Her 15 headshot bir kalp doldurur', gum: 'Çemberi 5 metreye kadar kaçıran kafa da saksıya seker', split: 'Düşmana çarpan uçan kafa üçe bölünür', last: 'Şarjörün son mermisi 3 kat vurur, patlar ve kafa koparır', quick: 'Atılmak şarjörü tamamen doldurur',
   pot: 'Saksıya giren her kafa geniş bir alanı 6 saniye yavaşlatır', ghost: 'Atıldıktan sonra 1,2 saniye hasar almazsın', gold: 'Nadir kafalar 3 kat sık gelir', fury: 'İki kalp ve altında hasarın ve ateş hızın %50 artar', snipe: '12 metreden uzağa headshot: kafa iki tohum sayılır', jugg: 'Havada vurduğun kafa en yakın saksıya uçar',

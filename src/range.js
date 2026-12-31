@@ -3,7 +3,7 @@ import { DEF } from './enemies.js';
 import { WEAPONS, GRAFTS } from './cards.js';
 import { PERKS } from './perks.js';
 import { ico } from './icons.js';
-import { tangent } from './util.js';
+import { tangent, TOUCH } from './util.js';
 import { S } from './audio.js';
 
 export const GUNS = Object.keys(WEAPONS);
@@ -30,6 +30,11 @@ export class Range {
   full(q) { const G = this.G; q.seeds = []; G.world.socks(q); S.level(); G.fx.ring(q.dir, 9, 0.7, '#ffc24a', { th: 2 }); G.say('SAKSI DOLDU', 'gold', q.dir.clone().multiplyScalar(G.planet.surf(q.dir) + 3)); }
   stats() { const L = this.hitsB, d = L.length > 1 ? Math.max(1, this.t - L[0][0]) : 1, v = L.reduce((a, x) => a + x[1], 0) / d; const el = document.getElementById('rstat'); if (el) el.innerHTML = `<span>Koparılan kafa <b>${this.G.hs}</b></span><span>Dev kuklaya saniyede isabet <b>${v.toFixed(1).replace('.', ',')}</b></span>`; }
   ui() {
+    if (TOUCH) {
+      const G = this.G, k = G.slots[G.w], m = this.m, el = document.getElementById('rng');
+      el.innerHTML = `<div class="rs"><button data-r="-1" aria-label="Önceki silah">‹</button><b>${title(WEAPONS[k].name)}${this.o.locked(k) ? ico('kilit') : ''}</b><button data-r="1" aria-label="Sonraki silah">›</button></div><button data-r="KeyT">Güçlendirme</button><div class="rm"><b>${m.name}</b><span>${m.text}</span></div><button data-r="KeyX">Hedefler ${this.walk ? 'yürüyor' : 'duruyor'}</button><div id="rstat"></div>`;
+      el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => (b.dataset.r.startsWith('Key') ? this.key(b.dataset.r) : this.next(+b.dataset.r)))); return this.stats();
+    }
     const G = this.G, k = G.slots[G.w], m = this.m; document.getElementById('rng').innerHTML = `<ul>${GUNS.map((g, i) => `<li class="${g === k ? 'on' : ''}"><kbd>${(i + 1) % 10}</kbd>${title(WEAPONS[g].name)}${this.o.locked(g) ? ico('kilit') : ''}</li>`).join('')}</ul><div class="rm"><p><kbd>T</kbd> Güçlendirme</p><b>${m.name}</b><span>${m.text}</span></div><p><kbd>X</kbd> Hedefler ${this.walk ? 'yürüyor' : 'duruyor'}</p><div id="rstat"></div>`; this.stats();
   }
 }

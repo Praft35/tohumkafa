@@ -1,15 +1,15 @@
 // "Shader paketi": ortam gölgesi, hacimsel ışık, su/buz/lav, yansıma, yumuşak gölge, toz zerreleri
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { uniforms, rand } from './util.js';
+import { uniforms, rand, TOUCH } from './util.js';
 import { WL } from './planet.js';
 
 // Gölge kenarları: 5 yerine 12 örnek, daha geniş ve yumuşak
-{ const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf('shadow = ('), j = a.indexOf(') * 0.2;', i);
+if (!TOUCH) { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf('shadow = ('), j = a.indexOf(') * 0.2;', i);
   if (i > 0 && j > 0) C.shadowmap_pars_fragment = a.slice(0, i) + 'shadow = 0.; for ( int k = 0; k < 12; k ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( k, 12, phi ) * radius, shadowCoord.z ) ); shadow /= 12.;' + a.slice(j + 8); }
 
 export const QUALITY = [
-  { name: 'Düşük', ao: 0, vol: 0, ssr: 0, msaa: 2, shadow: 2048, rad: 2 },
+  { name: 'Düşük', ao: 0, vol: 0, ssr: 0, msaa: 2, shadow: TOUCH ? 1024 : 2048, rad: 2 },
   { name: 'Orta', ao: 8, vol: 12, ssr: 14, msaa: 4, shadow: 2048, rad: 2.6 },
   { name: 'Yüksek', ao: 14, vol: 26, ssr: 26, msaa: 4, shadow: 4096, rad: 5 },
 ];
